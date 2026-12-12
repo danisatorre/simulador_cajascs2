@@ -8,8 +8,11 @@
     "dev": "node --watch server.js",
     "update-data": "node scripts/update-data.js"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
+    "dotenv": "^18.0.10",
     "express": "^4.21.2"
   }
 }
