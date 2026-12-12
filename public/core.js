@@ -162,8 +162,8 @@ export function priceText(it) {
   return (it.priceEstimated ? '≈ ' : '') + euro(it.price);
 }
 export const priceTitle = (it) => (it.price == null ? 'No hay datos de mercado para este objeto'
-  : it.priceEstimated ? 'Sin ofertas fiables ahora mismo: precio de referencia de Skinport'
-    : 'Oferta más barata ahora mismo en Skinport');
+  : it.priceEstimated ? 'Sin ofertas fiables: precio de referencia de Skinport'
+    : 'Oferta más barata en Skinport en la última actualización');
 export const totalPrice = (items) => items.reduce((s, it) => s + (it.price ?? 0), 0);
 export const fullName = (it) => (it.stattrak ? 'StatTrak™ ' : '') + it.name;
 

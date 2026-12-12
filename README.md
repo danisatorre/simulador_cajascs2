@@ -58,9 +58,13 @@ cada uno su apuesta. Por eso la web debe correr en **un solo proceso**: con pm2,
 
 ## Precios
 
-Salen de la API pública de [Skinport](https://docs.skinport.com/) y se renuevan como mucho cada 5 minutos. Se muestra la
-oferta más barata en ese momento. Si no hay ofertas, o solo alguna suelta con un precio disparatado, se muestra el precio
+Salen de la API pública de [Skinport](https://docs.skinport.com/) y se renuevan una vez al día (`TTL` en
+`lib/prices.js`). Se muestra la oferta más barata en el momento de la descarga. Si no hay ofertas, o solo alguna suelta con un precio disparatado, se muestra el precio
 de referencia de Skinport precedido de `≈`.
+
+Skinport limita las peticiones por IP (todos los equipos de la misma red suelen compartirla). Si responde con un error se
+espera lo que pida y mientras tanto se usan los últimos precios conocidos: los de `data/prices-cache.json` (copia local) o,
+en una instalación nueva, los de `data/prices-seed.json`. Esta última se renueva con `npm run update-seed`.
 
 ## Actualizar las cajas
 

@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "update-data": "node scripts/update-data.js"
+    "update-data": "node scripts/update-data.js",
+    "update-seed": "node scripts/update-seed.js"
   },
   "engines": {
     "node": ">=20.19.0"

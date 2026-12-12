@@ -209,7 +209,7 @@ async function inventory() {
   let sort = 'new';
   const selected = new Set();
   const updated = data.pricesUpdatedAt
-    ? `Precios de mercado de Skinport, actualizados a las ${new Date(data.pricesUpdatedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.`
+    ? `Precios de mercado de Skinport, actualizados el ${new Date(data.pricesUpdatedAt).toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`
     : 'Los precios de mercado no están disponibles ahora mismo.';
 
   app.innerHTML = `

@@ -128,4 +128,6 @@ app.listen(PORT, () => {
 getDb()
   .then(() => console.log('Conectado a MongoDB'))
   .catch((err) => console.error('MongoDB no disponible (¿has ejecutado "docker compose up -d"?):', err.message));
+// Comprueba cada 10 minutos si toca la descarga diaria de precios, aunque no haya visitas
 refreshPrices();
+setInterval(refreshPrices, 10 * 60 * 1000);
