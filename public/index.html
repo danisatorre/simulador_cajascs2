@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulador de Cajas CS2</title>
+  <meta name="description" content="Simulador de apertura de cajas de Counter-Strike 2 con todas las cajas actuales y probabilidades oficiales.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='4' y='9' width='24' height='16' rx='3' fill='%23e4ae39'/><rect x='4' y='14' width='24' height='3' fill='%230e0f12'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="brand"><span class="brand-mark"></span><span>case<b>sim</b></span></a>
+    <nav class="nav">
+      <a href="#/" data-nav="cases">Cajas</a>
+      <a href="#/inventory" data-nav="inventory">Inventario <span id="inv-count" class="pill">0</span></a>
+    </nav>
+    <div class="stats">
+      <div><span id="stat-opened">0</span><small>abiertas</small></div>
+      <div><span id="stat-spent">0,00 €</span><small>gastado</small></div>
+    </div>
+  </header>
+
+  <main id="app" class="container"></main>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-body">
+      <div id="modal-content"></div>
+      <div class="modal-actions">
+        <button class="btn ghost" data-close>Cerrar</button>
+        <button class="btn primary" id="modal-again">Abrir otra vez</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    Simulador sin ánimo de lucro · no afiliado a Valve · probabilidades oficiales publicadas por Valve · datos: ByMykel/CSGO-API
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
