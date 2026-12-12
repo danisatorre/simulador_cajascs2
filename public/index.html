@@ -18,10 +18,11 @@
       <a href="#/" data-nav="cases">Cajas</a>
       <a href="#/inventory" data-nav="inventory">Inventario <span id="inv-count" class="pill">0</span></a>
     </nav>
-    <div class="stats">
+    <div class="stats" id="stats" hidden>
       <div><span id="stat-opened">0</span><small>abiertas</small></div>
       <div><span id="stat-spent">0,00 €</span><small>gastado</small></div>
     </div>
+    <div class="account" id="account"></div>
   </header>
 
   <main id="app" class="container"></main>
@@ -38,7 +39,7 @@
   </div>
 
   <footer class="footer">
-    Simulador sin ánimo de lucro · no afiliado a Valve · probabilidades oficiales publicadas por Valve · datos: ByMykel/CSGO-API
+    Simulador sin ánimo de lucro · no afiliado a Valve · probabilidades oficiales publicadas por Valve · datos: ByMykel/CSGO-API · precios: Skinport
   </footer>
 
   <script src="/app.js"></script>

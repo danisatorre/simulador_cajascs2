@@ -19,7 +19,7 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const randItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-  /* ---------- Persistencia local (inventario y estadísticas) ---------- */
+  /* ---------- Preferencias (se guardan en el navegador) ---------- */
   const store = {
     get(key, fallback) {
       try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
@@ -28,21 +28,28 @@
       try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin almacenamiento */ }
     },
   };
-  let inventory = store.get('cs2sim.inventory', []);
-  let stats = store.get('cs2sim.stats', { opened: 0, spent: 0 });
   const prefs = store.get('cs2sim.prefs', { quick: false, sound: true, count: 1 });
   const savePrefs = () => store.set('cs2sim.prefs', prefs);
 
-  function saveAll() {
-    if (inventory.length > 1500) inventory = inventory.slice(0, 1500);
-    store.set('cs2sim.inventory', inventory);
-    store.set('cs2sim.stats', stats);
-    updateHeader();
+  /* ---------- Cuenta ---------- */
+  let user = null; // { username, email, stats, inventoryCount }
+  function setUser(next) {
+    user = next;
+    $('#stats').hidden = !user;
+    $('#inv-count').hidden = !user;
+    $('#account').innerHTML = user
+      ? `<span class="account-name" title="${esc(user.email)}">${esc(user.username)}</span><button class="btn ghost small" id="logout">Salir</button>`
+      : '<a class="btn primary small" href="#/login">Iniciar sesión</a>';
+    if (!user) return;
+    $('#stat-opened').textContent = user.stats.opened.toLocaleString('es-ES');
+    $('#stat-spent').textContent = euro.format(user.stats.spent);
+    $('#inv-count').textContent = user.inventoryCount;
   }
-  function updateHeader() {
-    $('#stat-opened').textContent = stats.opened.toLocaleString('es-ES');
-    $('#stat-spent').textContent = euro.format(stats.spent);
-    $('#inv-count').textContent = inventory.length;
+  // Tras entrar se vuelve a la página desde la que se pidió la sesión
+  let returnTo = '#/';
+  function goLogin() {
+    if (!/^#\/(login|register)/.test(location.hash)) returnTo = location.hash || '#/';
+    location.hash = '#/login';
   }
 
   /* ---------- Sonido (Web Audio, sin archivos) ---------- */
@@ -75,9 +82,18 @@
   const cache = { list: null, cases: new Map() };
   async function api(url, opts) {
     const res = await fetch(url, opts);
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+    if (!res.ok) {
+      const err = new Error((await res.json().catch(() => ({}))).error || res.statusText);
+      err.status = res.status;
+      throw err;
+    }
     return res.json();
   }
+  const post = (url, body = {}) => api(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
   const getCases = async () => (cache.list ||= await api('/api/cases'));
   async function getCase(id) {
     if (!cache.cases.has(id)) cache.cases.set(id, await api(`/api/cases/${encodeURIComponent(id)}`));
@@ -93,6 +109,14 @@
     if (!d) return 'Nueva';
     return new Date(d + 'T00:00:00').toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
   }
+  function priceText(it) {
+    if (it.price == null) return 'Sin precio';
+    return (it.priceEstimated ? '≈ ' : '') + euro.format(it.price);
+  }
+  const priceTitle = (it) => (it.price == null ? 'No hay datos de mercado para este objeto'
+    : it.priceEstimated ? 'Sin ofertas fiables ahora mismo: precio de referencia de Skinport'
+      : 'Oferta más barata ahora mismo en Skinport');
+  const totalPrice = (items) => items.reduce((s, it) => s + (it.price ?? 0), 0);
   function itemCard(it, i = 0, extra = '') {
     const { weapon, skin } = splitName(it.name);
     const wear = it.wearShort ? `<span class="badge wear" title="${esc(it.wear)}">${it.wearShort}</span>` : '';
@@ -106,6 +130,7 @@
         <div class="weapon">${st && !wear ? st + ' ' : ''}${esc(weapon)}</div>
         <div class="skin">${esc(skin)}</div>
         <div class="row">${sub}</div>
+        ${it.price !== undefined ? `<div class="price" title="${priceTitle(it)}">${priceText(it)}</div>` : ''}
       </article>`;
   }
 
@@ -163,6 +188,42 @@
     draw();
   };
 
+  views.auth = async (mode) => {
+    if (user) { location.hash = returnTo; return; }
+    const isNew = mode === 'register';
+    app.innerHTML = `
+      <form class="auth" id="auth">
+        <h1>${isNew ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
+        <p class="muted">Tu inventario se guarda en tu cuenta.</p>
+        ${isNew ? `
+          <label>Correo<input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+          <label>Nombre de usuario<input class="input" name="username" autocomplete="username" minlength="3" maxlength="20" required></label>`
+        : '<label>Correo o nombre de usuario<input class="input" name="login" autocomplete="username" required></label>'}
+        <label>Contraseña<input class="input" name="password" type="password" autocomplete="${isNew ? 'new-password' : 'current-password'}" ${isNew ? 'minlength="8" placeholder="Mínimo 8 caracteres"' : ''} maxlength="128" required></label>
+        <p class="auth-error" id="auth-error" role="alert" hidden></p>
+        <button class="btn primary big">${isNew ? 'Crear cuenta' : 'Entrar'}</button>
+        <p class="muted">${isNew ? '¿Ya tienes cuenta? <a href="#/login">Inicia sesión</a>' : '¿No tienes cuenta? <a href="#/register">Regístrate</a>'}</p>
+      </form>`;
+    const form = $('#auth');
+    form.querySelector('input').focus();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button');
+      btn.disabled = true;
+      $('#auth-error').hidden = true;
+      try {
+        const data = await post(`/api/auth/${isNew ? 'register' : 'login'}`, Object.fromEntries(new FormData(form)));
+        setUser(data.user);
+        location.hash = returnTo;
+        returnTo = '#/';
+      } catch (err) {
+        $('#auth-error').textContent = err.message;
+        $('#auth-error').hidden = false;
+        btn.disabled = false;
+      }
+    });
+  };
+
   views.case = async (id) => {
     app.innerHTML = '<p class="empty">Cargando caja…</p>';
     const box = await getCase(id);
@@ -210,7 +271,7 @@
     const setCount = (n) => {
       prefs.count = n; savePrefs();
       countSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('active', +b.dataset.n === n));
-      openBtn.textContent = `Abrir ${n > 1 ? n + ' cajas' : 'caja'} · ${euro.format(n * box.keyPrice)}`;
+      openBtn.textContent = !user ? 'Inicia sesión para abrir' : `Abrir ${n > 1 ? n + ' cajas' : 'caja'} · ${euro.format(n * box.keyPrice)}`;
       buildIdleReels(reels, box, n);
     };
     countSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !openBtn.disabled) setCount(+b.dataset.n); });
@@ -220,25 +281,19 @@
 
     const doOpen = async () => {
       if (openBtn.disabled) return;
+      if (!user) return goLogin();
       openBtn.disabled = true;
       countSeg.style.pointerEvents = 'none';
       try {
-        const { results, cost } = await api(`/api/cases/${encodeURIComponent(box.id)}/open`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ count: prefs.count }),
-        });
-        stats.opened += results.length;
-        stats.spent += cost;
-        inventory = [...results].reverse().concat(inventory);
-        saveAll();
+        const { results, stats, inventoryCount } = await post(`/api/cases/${encodeURIComponent(box.id)}/open`, { count: prefs.count });
+        if (user) setUser({ ...user, stats, inventoryCount });
 
         if (!prefs.quick) await spinAll(reels, box, results);
         const best = results.reduce((a, b) => (RARITY[b.rarity].rank > RARITY[a.rarity].rank ? b : a));
         revealSound(best.rarity);
         showReveal(results, doOpen);
       } catch (err) {
-        alert('Error al abrir la caja: ' + err.message);
+        if (err.status === 401) { setUser(null); goLogin(); } else alert('Error al abrir la caja: ' + err.message);
       } finally {
         openBtn.disabled = false;
         countSeg.style.pointerEvents = '';
@@ -248,6 +303,13 @@
   };
 
   views.inventory = async () => {
+    if (!user) return goLogin();
+    app.innerHTML = '<p class="empty">Cargando inventario…</p>';
+    const { items: inventory, stats, pricesUpdatedAt } = await api('/api/inventory');
+    setUser({ ...user, stats, inventoryCount: inventory.length });
+    const priceInfo = pricesUpdatedAt
+      ? `Precios de mercado de Skinport, actualizados a las ${new Date(pricesUpdatedAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.`
+      : 'Los precios de mercado no están disponibles ahora mismo.';
     let rarityFilter = 'all';
     let sort = 'new';
     const counts = Object.fromEntries(Object.keys(RARITY).map((r) => [r, 0]));
@@ -256,12 +318,13 @@
 
     app.innerHTML = `
       <div class="page-head">
-        <div><h1>Inventario</h1><p>Todo lo que has sacado se guarda en este navegador.</p></div>
+        <div><h1>Inventario</h1><p>${priceInfo}</p></div>
         <button class="btn ghost" id="clear" ${inventory.length ? '' : 'disabled'}>Vaciar inventario</button>
       </div>
       <div class="inv-stats">
         <div class="stat-card"><div class="v">${stats.opened.toLocaleString('es-ES')}</div><div class="l">Cajas abiertas</div></div>
         <div class="stat-card"><div class="v">${euro.format(stats.spent)}</div><div class="l">Gastado en llaves</div></div>
+        <div class="stat-card"><div class="v">${euro.format(totalPrice(inventory))}</div><div class="l">Valor del inventario</div></div>
         <div class="stat-card"><div class="v">${st}</div><div class="l">StatTrak™</div></div>
         ${Object.entries(RARITY).map(([k, r]) => `
           <div class="stat-card"><div class="v">${counts[k]}</div><div class="l"><i style="background:${r.color}"></i>${r.label}</div></div>`).join('')}
@@ -273,6 +336,7 @@
         </div>
         <select class="select" id="isort">
           <option value="new">Más recientes</option>
+          <option value="price">Mayor precio</option>
           <option value="rarity">Mayor rareza</option>
           <option value="float">Mejor float</option>
         </select>
@@ -281,6 +345,7 @@
 
     const draw = () => {
       let rows = rarityFilter === 'all' ? inventory : inventory.filter((i) => i.rarity === rarityFilter);
+      if (sort === 'price') rows = [...rows].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
       if (sort === 'rarity') rows = [...rows].sort((a, b) => RARITY[b.rarity].rank - RARITY[a.rarity].rank);
       if (sort === 'float') rows = [...rows].sort((a, b) => (a.float ?? 2) - (b.float ?? 2));
       document.querySelectorAll('#rf .chip').forEach((b) => b.classList.toggle('active', b.dataset.r === rarityFilter));
@@ -296,9 +361,14 @@
       const it = inventory.find((i) => i.uid === card.dataset.uid);
       if (it) showReveal([it]);
     });
-    $('#clear').addEventListener('click', () => {
+    $('#clear').addEventListener('click', async () => {
       if (!confirm('¿Vaciar el inventario y reiniciar las estadísticas?')) return;
-      inventory = []; stats = { opened: 0, spent: 0 }; saveAll(); views.inventory();
+      try {
+        await api('/api/inventory', { method: 'DELETE' });
+        route();
+      } catch (err) {
+        if (err.status === 401) { setUser(null); goLogin(); } else alert('No se pudo vaciar el inventario: ' + err.message);
+      }
     });
     draw();
   };
@@ -392,6 +462,8 @@
   function showReveal(items, onAgain) {
     againHandler = onAgain || null;
     $('#modal-again').hidden = !onAgain;
+    const total = items.length > 1
+      ? `<p class="reveal-total">Valor total <b>${euro.format(totalPrice(items))}</b></p>` : '';
     $('#modal-content').innerHTML = `<div class="reveal-grid">${items.map((it, i) => {
       const r = RARITY[it.rarity];
       const pos = it.float != null ? (it.float * 100).toFixed(2) : null;
@@ -400,6 +472,7 @@
           <img src="${esc(it.image)}" alt="${esc(it.name)}">
           <div class="rarity">${r.label}</div>
           <div class="title">${it.stattrak ? 'StatTrak™ ' : ''}${esc(it.name)}</div>
+          <div class="price" title="${priceTitle(it)}">${priceText(it)}</div>
           <div class="details">
             ${it.wear ? `<span class="badge wear">${esc(it.wear)}</span>` : '<span class="badge wear">Sin desgaste</span>'}
             ${it.stattrak ? '<span class="badge st">ST™</span>' : ''}
@@ -408,7 +481,7 @@
           ${pos != null ? `<div class="float">Float ${it.float.toFixed(9)} · Patrón ${it.pattern}</div><div class="float-bar"><i style="left:${pos}%"></i></div>` : ''}
           <div class="float">${esc(it.caseName)}</div>
         </div>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${total}`;
     modal.hidden = false;
     $('#modal-again').focus();
   }
@@ -429,13 +502,27 @@
     try {
       if (page === 'case' && param) await views.case(decodeURIComponent(param));
       else if (page === 'inventory') await views.inventory();
+      else if (page === 'login' || page === 'register') await views.auth(page);
       else await views.home();
     } catch (err) {
+      if (err.status === 401) { setUser(null); goLogin(); return; }
       app.innerHTML = `<p class="empty">No se pudo cargar: ${esc(err.message)}. <a href="#/" style="color:var(--accent)">Volver</a></p>`;
     }
     window.scrollTo({ top: 0 });
   }
   window.addEventListener('hashchange', route);
-  updateHeader();
-  route();
+  $('#account').addEventListener('click', async (e) => {
+    if (!e.target.closest('#logout')) return;
+    try {
+      await post('/api/auth/logout');
+      setUser(null);
+      route();
+    } catch (err) { alert('No se pudo cerrar la sesión: ' + err.message); }
+  });
+
+  // Si falla (p. ej. base de datos caída) se puede seguir viendo las cajas
+  api('/api/auth/me').catch(() => ({ user: null })).then((data) => {
+    setUser(data.user);
+    route();
+  });
 })();
