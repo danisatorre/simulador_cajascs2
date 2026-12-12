@@ -1,28 +1,34 @@
-// Descarga los datos de cajas de CS2 desde ByMykel/CSGO-API y genera data/cases.json
+// Descarga cajas, colecciones y cápsulas de CS2 desde ByMykel/CSGO-API y genera data/cases.json
 // Uso: npm run update-data
 const fs = require('fs');
 const path = require('path');
 
 const BASE = 'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en';
 const OUT = path.join(__dirname, '..', 'data', 'cases.json');
+// Todas las imágenes empiezan igual: se guarda solo el final para reducir el archivo
+const IMG = 'https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocG';
 
 // Las "Terminal" de 2025 vienen sin tipo en la API, pero se abren como una caja.
-const isOpenableCase = (c) =>
-  c.type === 'Case' || (c.type === null && /Terminal$/.test(c.name) && c.contains.length > 0);
+const isCase = (c) => c.type === 'Case' || (c.type === null && /Terminal$/.test(c.name) && c.contains.length > 0);
+const isCapsule = (c) => /^(Sticker|Autograph) Capsule$/.test(c.type) && c.contains.length > 0;
+// Se descartan las "colecciones" de una sola skin y los objetos sueltos
+const isCollection = (c) =>
+  c.contains.length > 1 && c.name !== 'Limited Edition Item' && c.contains.every((i) => /_weapon$/.test(i.rarity.id));
 
 const RARITY = {
-  rarity_common_weapon: 'consumer',
-  rarity_uncommon_weapon: 'industrial',
-  rarity_rare_weapon: 'milspec',
-  rarity_mythical_weapon: 'restricted',
-  rarity_legendary_weapon: 'classified',
-  rarity_ancient_weapon: 'covert',
+  rarity_common: 'consumer',
+  rarity_uncommon: 'industrial',
+  rarity_rare: 'milspec',
+  rarity_mythical: 'restricted',
+  rarity_legendary: 'classified',
+  rarity_ancient: 'covert',
 };
+const rarityOf = (it) => RARITY[it.rarity.id.replace('_weapon', '')] || 'milspec';
 
-async function getJSON(url) {
-  console.log('Descargando', url);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} en ${url}`);
+async function getJSON(name) {
+  console.log('Descargando', name);
+  const res = await fetch(`${BASE}/${name}.json`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} en ${name}.json`);
   return res.json();
 }
 
@@ -31,57 +37,73 @@ function parseDate(s) {
   const [y, m, d] = s.split(/[-/]/).map(Number);
   return `${y}-${String(m).padStart(2, '0')}-${String(d || 1).padStart(2, '0')}`;
 }
+const shortImage = (url) => (url?.startsWith(IMG) ? `~${url.slice(IMG.length)}` : url || null);
 
 async function main() {
-  const [crates, skins] = await Promise.all([
-    getJSON(`${BASE}/crates.json`),
-    getJSON(`${BASE}/skins_not_grouped.json`),
-  ]);
+  const [crates, collections, skins, stickers] = await Promise.all(
+    ['crates', 'collections', 'skins', 'stickers'].map(getJSON),
+  );
+  const skinInfo = new Map(skins.map((s) => [s.id, s]));
+  const stickerInfo = new Map(stickers.map((s) => [s.id, s]));
+  const items = {};
 
-  // skin_id -> rango de float y si existe en StatTrak
-  const skinInfo = new Map();
-  for (const s of skins) {
-    const cur = skinInfo.get(s.skin_id) || { min: s.min_float, max: s.max_float, stattrak: false };
-    if (s.stattrak) cur.stattrak = true;
-    skinInfo.set(s.skin_id, cur);
-  }
-
-  let missing = 0;
-  const slimItem = (it, rare) => {
+  const addSkin = (it, rare) => {
     const info = skinInfo.get(it.id);
-    if (!info && it.paint_index != null) missing++;
     const vanilla = it.paint_index == null; // cuchillo sin pintura
-    return {
-      id: it.id,
+    items[it.id] = {
       name: it.name,
-      rarity: rare ? 'gold' : RARITY[it.rarity.id] || 'milspec',
-      color: rare ? '#e4ae39' : it.rarity.color,
-      phase: it.phase || null,
-      image: it.image,
-      minFloat: vanilla ? null : (info?.min ?? 0),
-      maxFloat: vanilla ? null : (info?.max ?? 1),
-      stattrak: info ? info.stattrak : !/glove|wraps/i.test(it.name),
+      rarity: rare ? 'gold' : rarityOf(it),
+      image: shortImage(it.image),
+      ...(it.phase && { phase: it.phase }),
+      ...(!vanilla && { minFloat: info?.min_float ?? 0, maxFloat: info?.max_float ?? 1 }),
+      ...((info ? info.stattrak : !/glove|wraps/i.test(it.name)) && { stattrak: true }),
     };
+    return it.id;
+  };
+  const addSticker = (it) => {
+    items[it.id] = {
+      type: 'sticker',
+      name: stickerInfo.get(it.id)?.market_hash_name || `Sticker | ${it.name}`,
+      rarity: rarityOf(it),
+      image: shortImage(it.image),
+    };
+    return it.id;
   };
 
-  const cases = crates
-    .filter(isOpenableCase)
-    .map((c) => ({
+  const boxes = [
+    ...crates.filter(isCase).map((c) => ({
       id: c.id,
+      kind: 'case',
       name: c.name,
       date: parseDate(c.first_sale_date),
-      image: c.image,
-      rareImage: c.loot_list?.image || null,
+      image: shortImage(c.image),
+      rareImage: shortImage(c.loot_list?.image),
       rareLabel: c.contains_rare.length ? (/glove/i.test(c.contains_rare[0].name) ? 'gloves' : 'knife') : null,
-      items: c.contains.map((i) => slimItem(i, false)),
-      rare: c.contains_rare.map((i) => slimItem(i, true)),
-    }))
-    .sort((a, b) => (b.date || '9999').localeCompare(a.date || '9999'));
+      items: c.contains.map((i) => addSkin(i, false)),
+      rare: c.contains_rare.map((i) => addSkin(i, true)),
+    })),
+    ...collections.filter(isCollection).map((c) => ({
+      id: c.id,
+      kind: 'collection',
+      name: c.name,
+      date: parseDate(c.release_date),
+      image: shortImage(c.image),
+      items: c.contains.map((i) => addSkin(i, false)),
+    })),
+    ...crates.filter(isCapsule).map((c) => ({
+      id: c.id,
+      kind: 'capsule',
+      name: c.name,
+      date: parseDate(c.first_sale_date),
+      image: shortImage(c.image),
+      items: c.contains.map(addSticker),
+    })),
+  ].sort((a, b) => (b.date || '9999').localeCompare(a.date || '9999'));
 
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, JSON.stringify(cases));
-  if (missing) console.warn(`Aviso: ${missing} skins sin datos de float`);
-  console.log(`OK: ${cases.length} cajas guardadas en ${OUT}`);
+  fs.writeFileSync(OUT, JSON.stringify({ imageBase: IMG, items, boxes }));
+  const count = (kind) => boxes.filter((b) => b.kind === kind).length;
+  console.log(`OK: ${count('case')} cajas, ${count('collection')} colecciones, ${count('capsule')} cápsulas, ${Object.keys(items).length} objetos → ${OUT}`);
 }
 
 main().catch((e) => {

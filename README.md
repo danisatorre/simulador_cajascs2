@@ -17,13 +17,35 @@ npm start                 # http://localhost:4000 (PORT en .env)
 
 ## Características
 
-- Las 42 cajas de armas de CS2 y las 2 nuevas "Terminal" (44 contenedores en total).
-- Probabilidades oficiales de Valve (79,92 % / 15,98 % / 3,2 % / 0,64 % / 0,26 %), 10 % de StatTrak™,
-  float real dentro del rango de cada skin y patrón aleatorio. El sorteo se hace en el servidor (`crypto`).
-- Ruleta animada con sonido, apertura múltiple (×1–×5), apertura rápida y modal de revelado.
-- Cuentas de usuario (correo, nombre y contraseña). Inventario y estadísticas guardados por cuenta en MongoDB
-  (máximo 1500 objetos por cuenta; después se borran los más antiguos).
-- Precio actual de mercado de cada skin en euros, según desgaste, StatTrak™ y fase, y valor total del inventario.
+- 44 cajas, 91 colecciones de armas y 242 cápsulas de pegatinas. Probabilidades oficiales de Valve en las cajas
+  (79,92 % / 15,98 % / 3,2 % / 0,64 % / 0,26 %) y 10 % de StatTrak™. En colecciones y cápsulas cada grado es 5 veces más
+  raro que el anterior. Float real dentro del rango de cada skin. Todos los sorteos se hacen en el servidor (`crypto`).
+- Cuentas de usuario con saldo ficticio, inventario (máximo 1500 objetos) y estadísticas en MongoDB.
+- Venta de skins a su precio actual de mercado.
+- **Caja inicial** gratuita: hasta 10 aperturas acumuladas, una nueva cada 3 minutos.
+- Minijuegos: upgrader, contratos de mejora, crash, ruleta, bote y batallas de cajas.
+
+## Economía
+
+Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no se pueda ganar dinero repitiendo lo mismo.
+
+| | Retorno medio | Dónde se cambia |
+| --- | --- | --- |
+| Cajas, colecciones, cápsulas y batallas | 90 % | `CASE_RETURN` en `lib/shop.js` |
+| Upgrader | 95 % | `RETURN` en `lib/games/upgrader.js` |
+| Crash | 95 % | `RETURN` en `lib/games/crash.js` |
+| Ruleta | 93,3 % | `PAYS` en `lib/games/roulette.js` |
+| Contratos | Según las skins, como en el juego; algunos dan beneficio | — |
+| Bote | 100 % (entre jugadores) | — |
+
+- El precio de cada caja es el valor medio de lo que contiene dividido entre 0,9, y cambia con el mercado. Si más del 10 %
+  de los premios no tiene precio conocido, la caja no se puede abrir.
+- Los contratos siguen las reglas del juego (10 skins del mismo grado, o 5 encubiertas por un cuchillo o guantes) y no
+  tienen ningún coste añadido.
+- La caja inicial se edita en `data/starter-case.json`.
+
+Las rondas de crash y del bote viven en memoria. Si el servidor se reinicia con una a medias, al arrancar se devuelve a
+cada uno su apuesta. Por eso la web debe correr en **un solo proceso**: con pm2, en modo `fork` (el normal), no `cluster`.
 
 ## MongoDB
 
@@ -42,7 +64,7 @@ de referencia de Skinport precedido de `≈`.
 
 ## Actualizar las cajas
 
-Cuando Valve publique una caja nueva:
+Cuando Valve publique una caja, colección o cápsula nueva:
 
 ```bash
 npm run update-data
@@ -52,14 +74,26 @@ Descarga los datos de [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) y 
 
 ## API
 
+Las rutas marcadas con 🔒 requieren sesión.
+
 | Método | Ruta | Descripción |
 | --- | --- | --- |
-| GET | `/api/cases` | Lista de cajas |
-| GET | `/api/cases/:id` | Contenido y probabilidades de una caja |
-| POST | `/api/cases/:id/open` | Abre la caja (requiere sesión). Body: `{ "count": 1-10 }` |
-| POST | `/api/auth/register` | Crea una cuenta. Body: `{ email, username, password }` |
-| POST | `/api/auth/login` | Inicia sesión. Body: `{ login, password }` (`login`: correo o usuario) |
+| GET | `/api/cases` | Cajas, colecciones y cápsulas con su precio |
+| GET | `/api/cases/:id` | Contenido, precio y probabilidades |
+| POST 🔒 | `/api/cases/:id/open` | Abre. Body: `{ count: 1-10 }` |
+| POST | `/api/auth/register` | Body: `{ email, username, password }` |
+| POST | `/api/auth/login` | Body: `{ login, password }` (`login`: correo o usuario) |
 | POST | `/api/auth/logout` | Cierra la sesión |
 | GET | `/api/auth/me` | Usuario actual o `null` |
-| GET | `/api/inventory` | Inventario con precios actuales (requiere sesión) |
-| DELETE | `/api/inventory` | Vacía el inventario y las estadísticas (requiere sesión) |
+| GET 🔒 | `/api/inventory` | Inventario con precios actuales |
+| POST 🔒 | `/api/inventory/sell` | Vende. Body: `{ uids }` o `{ all: true }` |
+| GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |
+| POST 🔒 | `/api/upgrader` | Body: `{ uids, target: { id, stattrak, wearShort }, offset: 0-1 }` |
+| POST 🔒 | `/api/contract/preview`, `/api/contract` | Body: `{ uids }` |
+| POST 🔒 | `/api/roulette` | Body: `{ uids, color: red, black o green }` |
+| POST 🔒 | `/api/crash/bet`, `/api/crash/cashout` | Body de bet: `{ amount, auto }` |
+| POST 🔒 | `/api/jackpot/deposit`, `/api/jackpot/withdraw` | Body de deposit: `{ uids }` |
+| GET | `/api/battles/:id` | Resumen de una batalla |
+| POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4 }` |
+| POST 🔒 | `/api/battles/:id/join`, `/api/battles/:id/leave` | Entrar o salir |
+| GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>` |
