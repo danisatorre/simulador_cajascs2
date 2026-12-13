@@ -32,6 +32,7 @@ app.use('/api/contract', contract.router);
 app.use('/api/roulette', require('./lib/games/roulette'));
 app.use('/api/crash', require('./lib/games/crash'));
 app.use('/api/jackpot', require('./lib/games/jackpot'));
+app.use('/api/hilo', require('./lib/games/hilo'));
 app.use('/api/battles', require('./lib/games/battles'));
 
 // Precio en euros; null si no hay precios de mercado suficientes para calcularlo

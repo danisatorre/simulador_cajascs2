@@ -29,6 +29,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
   en los contratos de mejora.
 - **Caja inicial** gratuita: hasta 10 aperturas acumuladas, una nueva cada 3 minutos.
 - Minijuegos: upgrader, contratos de mejora, crash, ruleta, bote y batallas de cajas.
+- **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
 
 ## Economía
 
@@ -50,6 +51,8 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
 - Niveles (`lib/levels.js`): 1 XP por céntimo gastado o apostado (el bote y los contratos no cuentan) y 10 por apertura
   gratis. El nivel n se alcanza con 100·n² XP, hasta el 100. Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
   sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel.
+- ¿Más cara o más barata? (`lib/games/hilo.js`): cada acierto da 0,05 € por racha, hasta 0,50 €, con un máximo de 20 € al
+  día por cuenta. No da experiencia.
 - La caja inicial se edita en `data/starter-case.json`.
 
 Las rondas de crash y del bote viven en memoria. Si el servidor se reinicia con una a medias, al arrancar se devuelve a
@@ -109,6 +112,7 @@ Las rutas marcadas con 🔒 requieren sesión.
 | POST 🔒 | `/api/contract/preview`, `/api/contract` | Body: `{ uids }` |
 | POST 🔒 | `/api/roulette` | Body: `{ uids, color: red, black o green }` |
 | POST 🔒 | `/api/crash/bet`, `/api/crash/cashout` | Body de bet: `{ amount, auto }` |
+| POST 🔒 | `/api/hilo`, `/api/hilo/guess` | Partida actual y respuesta. Body de guess: `{ round, higher }` |
 | POST 🔒 | `/api/jackpot/deposit`, `/api/jackpot/withdraw` | Body de deposit: `{ uids }` |
 | GET | `/api/battles/:id` | Resumen de una batalla |
 | POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4 }` |

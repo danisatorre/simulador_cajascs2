@@ -11,6 +11,7 @@ import { roulette } from './games/roulette.js';
 import { crash } from './games/crash.js';
 import { jackpot } from './games/jackpot.js';
 import { battles, battle } from './games/battles.js';
+import { hilo } from './games/hilo.js';
 import { level } from './level.js';
 import { players, profile, collection } from './players.js';
 
@@ -52,6 +53,10 @@ async function home() {
       <img src="${esc(list.find((c) => c.kind === 'starter').image)}" alt="">
       <div><b>Caja inicial gratis</b><span id="starter-info"></span></div>
       <span class="btn primary small">Abrir gratis</span>
+    </a>
+    <a class="starter" href="#/hilo">
+      <div><b>¿Más cara o más barata?</b><span>Adivina el precio de las skins y gana hasta 20 € al día, sin apostar nada.</span></div>
+      <span class="btn primary small">Jugar gratis</span>
     </a>
     <div class="chips spaced" id="kind">
       ${Object.entries(KINDS).map(([k, { label }]) => `<button class="chip" data-kind="${k}">${label} · ${list.filter((c) => c.kind === k).length}</button>`).join('')}
@@ -369,7 +374,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, level, players, user: profile, collection };
+const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, hilo, level, players, user: profile, collection };
 const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
 async function route() {
   leaveView();
