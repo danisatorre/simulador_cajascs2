@@ -25,12 +25,16 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - Cuentas de usuario con saldo ficticio, inventario (máximo 1500 objetos) y estadísticas en MongoDB.
 - Venta de skins a su precio actual de mercado.
 - **Niveles**: jugar da experiencia y cada nivel da saldo. El nivel nunca baja, aunque se pierda todo.
+- **Cajas de nivel**: 16 cajas gratis (niveles 5, 10, 20… 150), cada una con su espera de 24 horas. Se abren sueltas, todas
+  a la vez o en una batalla.
+- **Cajas de regalo** al subir de nivel: Kilowatt cada 5, Dreams & Nightmares cada 10, CS:GO Weapon Case 3 cada 50 y
+  Operation Bravo cada 100.
 - **Colección personal** pública (hasta 100 skins, que no se pueden vender ni apostar) con el nivel y el tamaño del
   inventario de cada jugador.
 - Las colecciones que repiten el contenido de una caja no se ofrecen (`repeatsCase` en `lib/catalog.js`), pero se usan
   en los contratos de mejora.
 - **Caja inicial** gratuita: hasta 10 aperturas acumuladas, una nueva cada 3 minutos.
-- Minijuegos: upgrader, contratos de mejora, crash, ruleta, bote y batallas de cajas.
+- Minijuegos: upgrader, contratos de mejora, crash, ruleta, bote y batallas de cajas (contra usuarios o bots).
 - **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
 
@@ -52,8 +56,13 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
 - Los contratos siguen las reglas del juego (10 skins del mismo grado, o 5 encubiertas por un cuchillo o guantes) y no
   tienen ningún coste añadido.
 - Niveles (`lib/levels.js`): 1 XP por céntimo gastado o apostado (el bote y los contratos no cuentan) y 10 por apertura
-  gratis. El nivel n se alcanza con 100·n² XP, hasta el 100. Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
+  gratis. El nivel n se alcanza con 100·n² XP, hasta el 150. Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
   sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel.
+- Cajas de nivel (`lib/levelcases.js`): el premio máximo va de 15 € (nivel 5) a 2000 € (nivel 150). El contenido se elige
+  con los precios del momento, así que cambia con ellos y nunca supera ese máximo. Para usarlas en una batalla contra
+  usuarios, todos deben tener listas las mismas.
+- Cajas de regalo: `GIFTS` en `lib/levels.js`.
+- Los bots de las batallas abren las mismas cajas con las mismas probabilidades, así que el retorno medio no cambia.
 - ¿Más cara o más barata? (`lib/games/hilo.js`): cada acierto da 0,05 € por racha, hasta 0,50 €, con un máximo de 20 € al
   día por cuenta. No da experiencia.
 - La gallina (`lib/games/gallina.js`): 0,05 € por obstáculo a partir del undécimo. No tiene límite diario, pero la
@@ -101,7 +110,7 @@ Las rutas marcadas con 🔒 requieren sesión.
 | --- | --- | --- |
 | GET | `/api/cases` | Cajas, colecciones y cápsulas con su precio |
 | GET | `/api/cases/:id` | Contenido con el rango de precios de cada skin, precio y probabilidades |
-| POST 🔒 | `/api/cases/:id/open` | Abre. Body: `{ count: 1-10 }` |
+| POST 🔒 | `/api/cases/:id/open` | Abre. Body: `{ count: 1-10, free }` (`free`: gasta las de regalo). Cajas de nivel: `nivel-5`… |
 | POST | `/api/auth/register` | Body: `{ email, username, password }` |
 | POST | `/api/auth/login` | Body: `{ login, password }` (`login`: correo o usuario) |
 | POST | `/api/auth/logout` | Cierra la sesión |
@@ -113,6 +122,7 @@ Las rutas marcadas con 🔒 requieren sesión.
 | GET 🔒 | `/api/inventory` | Inventario con precios actuales |
 | POST 🔒 | `/api/inventory/sell` | Vende. Body: `{ uids }` o `{ all: true }` |
 | POST 🔒 | `/api/level/claim`, `/api/level/daily` | Cobra las recompensas de nivel o la paga diaria |
+| POST 🔒 | `/api/level/open-all` | Abre todas las cajas de nivel listas |
 | GET | `/api/players` | Los 50 jugadores con más skins |
 | GET | `/api/players/:id` | Perfil público: nivel, tamaño del inventario y colección |
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |
@@ -126,6 +136,6 @@ Las rutas marcadas con 🔒 requieren sesión.
 | POST 🔒 | `/api/hilo`, `/api/hilo/guess` | Partida actual y respuesta. Body de guess: `{ round, higher }` |
 | POST 🔒 | `/api/jackpot/deposit`, `/api/jackpot/withdraw` | Body de deposit: `{ uids }` |
 | GET | `/api/battles/:id` | Resumen de una batalla |
-| POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4 }` |
+| POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4, bots }` |
 | POST 🔒 | `/api/battles/:id/join`, `/api/battles/:id/leave` | Entrar o salir |
 | GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>` |

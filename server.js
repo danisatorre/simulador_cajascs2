@@ -8,6 +8,7 @@ const { UserError } = require('./lib/errors');
 const { boxes, roll } = require('./lib/catalog');
 const { refreshPrices, withPrice, pricesUpdatedAt } = require('./lib/prices');
 const { boxCost, priceRange } = require('./lib/shop');
+const { getBox } = require('./lib/levelcases');
 const { action } = require('./lib/action');
 const economy = require('./lib/economy');
 const { account, sendAvatar } = require('./lib/account');
@@ -41,11 +42,11 @@ app.use('/api/battles', require('./lib/games/battles'));
 
 // Precio en euros; null si no hay precios de mercado suficientes para calcularlo
 function boxPrice(box) {
-  const cents = boxCost(box);
+  const cents = box.kind === 'level' ? 0 : boxCost(box);
   return cents == null ? null : economy.euros(cents);
 }
 function findBox(id) {
-  const box = boxes.get(id);
+  const box = getBox(id);
   if (!box) throw new UserError('Caja no encontrada', 404);
   return box;
 }
@@ -68,8 +69,8 @@ app.get('/api/cases', async (req, res, next) => {
 
 app.get('/api/cases/:id', async (req, res, next) => {
   try {
-    const box = findBox(req.params.id);
     await refreshPrices();
+    const box = findBox(req.params.id);
     const { tiers, odds, ...info } = box;
     const withRange = (it) => ({ ...it, range: priceRange(it) });
     res.json({
@@ -82,19 +83,30 @@ app.get('/api/cases/:id', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Body: { count } y, para gastar las de regalo por subir de nivel, { free: true }
 app.post('/api/cases/:id/open', action(async (req) => {
   const box = findBox(req.params.id);
-  const count = Math.min(Math.max(parseInt(req.body?.count, 10) || 1, 1), 10);
-  const cents = boxCost(box);
-  if (cents == null) throw new UserError('Esta caja no se puede abrir: faltan precios de mercado de su contenido');
+  const count = box.kind === 'level' ? 1 : Math.min(Math.max(parseInt(req.body?.count, 10) || 1, 1), 10);
   const userId = req.user._id;
   await economy.ensureRoom(userId, count);
-  if (box.kind === 'starter') await economy.useFree(userId, count);
-  else await economy.charge(userId, cents * count, { opened: count, spent: true });
+  let xp = 0;
+  if (box.kind === 'starter') {
+    await economy.useFree(userId, count);
+    xp = levels.FREE_XP * count;
+  } else if (box.kind === 'level' || req.body?.free === true) {
+    if (box.kind === 'level') await levels.useLevelCases(userId, [box.level]);
+    else await levels.useGifts(userId, box.id, count);
+    await economy.charge(userId, 0, { opened: count });
+  } else {
+    const cents = boxCost(box);
+    if (cents == null) throw new UserError('Esta caja no se puede abrir: faltan precios de mercado de su contenido');
+    xp = cents * count;
+    await economy.charge(userId, xp, { opened: count, spent: true });
+  }
   const results = Array.from({ length: count }, () => roll(box));
   await economy.addItems(userId, results);
-  await levels.addXp(userId, box.kind === 'starter' ? levels.FREE_XP * count : cents * count);
-  return { results: results.map(withPrice), price: economy.euros(cents) };
+  if (xp) await levels.addXp(userId, xp);
+  return { results: results.map(withPrice), price: boxPrice(box) };
 }));
 
 app.get('/api/inventory', auth.requireUser, async (req, res, next) => {
@@ -123,6 +135,18 @@ app.post('/api/inventory/sell', action(async (req) => {
 // Saldo que dan los niveles
 app.post('/api/level/claim', action((req) => levels.claimLevels(req.user._id), { prices: false }));
 app.post('/api/level/daily', action((req) => levels.claimDaily(req.user._id), { prices: false }));
+// Abre todas las cajas de nivel que estén listas
+app.post('/api/level/open-all', action(async (req) => {
+  const userId = req.user._id;
+  const ready = await levels.readyLevelCases(userId);
+  if (!ready.length) throw new UserError('No tienes cajas de nivel listas para abrir');
+  await economy.ensureRoom(userId, ready.length);
+  await levels.useLevelCases(userId, ready);
+  await economy.charge(userId, 0, { opened: ready.length });
+  const results = ready.map((level) => roll(findBox(`nivel-${level}`)));
+  await economy.addItems(userId, results);
+  return { results: results.map(withPrice) };
+}));
 
 // Pone a cero las estadísticas; el saldo, las skins y el nivel no cambian
 app.post('/api/stats/reset', action((req) => economy.resetStats(req.user._id), { prices: false }));

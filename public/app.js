@@ -2,7 +2,7 @@
 import {
   $, app, RARITY, rarityLabel, esc, euro, percent, sleep, prefs, savePrefs, revealSound, bestOf, api, post, freshCase,
   user, setUser, refreshUser, goLogin, leaveLogin, leaveView, load, onUser, every, toast, showError, run,
-  itemCard, totalPrice, showReveal, closeModal,
+  itemCard, totalPrice, showReveal, closeModal, boxImage, waitOf, readyCases, clock,
 } from './core.js';
 import { idleReels, spinReel } from './reel.js';
 import { upgrader } from './games/upgrader.js';
@@ -65,6 +65,10 @@ async function home() {
         <div><b>La gallina</b><span>Esquiva cajas y granadas. Sin límite, pero difícil.</span></div>
         <span class="btn primary small">Jugar gratis</span>
       </a>
+      <a class="starter" href="#/level">
+        <div><b>Cajas de nivel</b><span id="level-info"></span></div>
+        <span class="btn primary small">Ver cajas</span>
+      </a>
     </div>
     <div class="chips spaced" id="kind">
       ${Object.entries(KINDS).map(([k, { label }]) => `<button class="chip" data-kind="${k}">${label} · ${list.filter((c) => c.kind === k).length}</button>`).join('')}
@@ -75,6 +79,8 @@ async function home() {
     $('#starter-info').textContent = user
       ? `${user.free.available} de ${user.free.max} aperturas disponibles. Vende lo que salga y sigue abriendo.`
       : 'Skins baratas para conseguir tu primer saldo. Hasta 10 aperturas seguidas.';
+    const ready = readyCases().length + (user ? user.level.gifts.reduce((s, g) => s + g.available, 0) : 0);
+    $('#level-info').textContent = ready ? `Tienes ${ready === 1 ? 'una lista' : `${ready} listas`} para abrir gratis.` : 'Gratis desde el nivel 5, y mejores cuanto más subes.';
   });
 
   const sorts = {
@@ -110,29 +116,32 @@ async function casePage(id) {
   app.innerHTML = '<p class="empty">Cargando caja…</p>';
   const box = await load(freshCase(id));
   const isFree = box.kind === 'starter';
+  const isLevel = box.kind === 'level';
+  const howMany = () => (isLevel ? 1 : prefs.count);
   const sorted = [...box.items].sort((a, b) => RARITY[b.rarity].rank - RARITY[a.rarity].rank);
-  const rareName = box.rareLabel === 'gloves' ? 'guantes' : 'cuchillos';
+  const rareName = isLevel ? 'cuchillos o guantes' : box.rareLabel === 'gloves' ? 'guantes' : 'cuchillos';
   const unit = box.kind === 'capsule' ? 'pegatinas' : 'skins';
   const label = (rarity) => rarityLabel({ rarity, type: box.items[0].type });
 
   app.innerHTML = `
-    <a href="#/" class="back">← Todas las cajas</a>
+    <a href="#/${isLevel ? 'level' : ''}" class="back">← ${isLevel ? 'Cajas de nivel' : 'Todas las cajas'}</a>
     <section class="case-hero">
-      <img src="${esc(box.image)}" alt="">
+      ${boxImage(box)}
       <div>
         <h1>${esc(box.name)}</h1>
-        <p class="sub">${isFree ? 'Se recarga una apertura cada 3 minutos, hasta 10' : formatDate(box.date)} · ${box.items.length} ${unit}${box.rare.length ? ` · ${box.rare.length} ${rareName}` : ''}</p>
+        <p class="sub">${isFree ? 'Se recarga una apertura cada 3 minutos, hasta 10' : isLevel ? `Gratis cada 24 horas · Premio de hasta ${euro(box.maxPrize)}` : formatDate(box.date)} · ${box.items.length} ${unit}${box.rare.length ? ` · ${box.rare.length} ${rareName}` : ''}</p>
       </div>
     </section>
 
     <section class="opener">
       <div class="reels" id="reels"></div>
       <div class="controls">
-        <div class="seg" id="count">
+        <div class="seg" id="count" ${isLevel ? 'hidden' : ''}>
           ${[1, 2, 3, 4, 5].map((n) => `<button data-n="${n}">×${n}</button>`).join('')}
         </div>
         <label class="toggle"><input type="checkbox" id="quick" ${prefs.quick ? 'checked' : ''}> Apertura rápida</label>
         <label class="toggle"><input type="checkbox" id="sound" ${prefs.sound ? 'checked' : ''}> Sonido</label>
+        <button class="btn ghost big" id="open-gift" hidden></button>
         <button class="btn primary big" id="open">Abrir</button>
       </div>
     </section>
@@ -153,6 +162,9 @@ async function casePage(id) {
   const reels = $('#reels');
   const countSeg = $('#count');
   const openBtn = $('#open');
+  const giftBtn = $('#open-gift');
+  // Aperturas de regalo que quedan de esta caja
+  const gifts = () => user?.level.gifts.find((g) => g.id === box.id)?.available || 0;
   let busy = false;
 
   const freeLeft = () => {
@@ -164,10 +176,19 @@ async function casePage(id) {
     return { available: Math.min(max, available + extra), wait: 180000 * extra - (passed) };
   };
   const drawButton = () => {
-    const n = prefs.count;
+    const n = howMany();
+    giftBtn.hidden = !gifts();
+    giftBtn.disabled = busy;
+    giftBtn.textContent = `Abrir ${Math.min(n, gifts())} gratis · ${gifts() === 1 ? 'queda 1' : `quedan ${gifts()}`}`;
     openBtn.disabled = busy || (!isFree && box.price == null);
     if (!user) openBtn.textContent = 'Inicia sesión para abrir';
-    else if (isFree) {
+    else if (isLevel) {
+      const mine = user.level.cases.find((c) => c.id === box.id);
+      const locked = user.level.level < box.level;
+      const wait = waitOf(mine);
+      openBtn.textContent = locked ? `Se desbloquea en el nivel ${box.level}` : wait ? `Disponible en ${clock(wait)}` : 'Abrir gratis';
+      openBtn.disabled = busy || locked || wait > 0;
+    } else if (isFree) {
       const { available, wait } = freeLeft();
       const s = Math.max(0, Math.ceil(wait / 1000));
       openBtn.textContent = available >= n ? `Abrir ${n} gratis · quedan ${available}` : `Siguiente en ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · quedan ${available}`;
@@ -175,7 +196,7 @@ async function casePage(id) {
     } else openBtn.textContent = box.price == null ? 'No disponible: faltan precios' : `Abrir ${n > 1 ? n : ''} · ${euro(n * box.price)}`;
   };
   const setCount = (n) => {
-    prefs.count = n; savePrefs();
+    if (!isLevel) { prefs.count = n; savePrefs(); }
     countSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('active', +b.dataset.n === n));
     idleReels(reels, box, n);
     drawButton();
@@ -183,16 +204,16 @@ async function casePage(id) {
   countSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && !busy) setCount(+b.dataset.n); });
   $('#quick').addEventListener('change', (e) => { prefs.quick = e.target.checked; savePrefs(); });
   $('#sound').addEventListener('change', (e) => { prefs.sound = e.target.checked; savePrefs(); });
-  setCount(prefs.count || 1);
+  setCount(isLevel ? 1 : prefs.count || 1);
   onUser(drawButton);
-  if (isFree) every(1000, drawButton);
+  if (isFree || isLevel) every(1000, drawButton);
 
-  const doOpen = async () => {
+  const doOpen = async (free) => {
     if (busy) return;
     if (!user) { goLogin(); return; }
     busy = true; drawButton();
     try {
-      const { results, price, account } = await post(`/api/cases/${encodeURIComponent(box.id)}/open`, { count: prefs.count });
+      const { results, price, account } = await post(`/api/cases/${encodeURIComponent(box.id)}/open`, { count: free ? Math.min(howMany(), gifts()) : howMany(), free });
       box.price = price;
       setUser(account);
       if (!prefs.quick) {
@@ -208,10 +229,11 @@ async function casePage(id) {
       }
       if (!reels.isConnected) return; // se ha ido a otra página mientras giraba
       revealSound(bestOf(results).rarity);
-      showReveal(results, { onAgain: doOpen });
+      showReveal(results, { onAgain: isLevel || (free && !gifts()) ? null : () => doOpen(free) });
     } catch (err) { showError(err); } finally { busy = false; if (openBtn.isConnected) drawButton(); }
   };
-  openBtn.addEventListener('click', doOpen);
+  openBtn.addEventListener('click', () => doOpen(false));
+  giftBtn.addEventListener('click', () => doOpen(true));
 }
 
 /* ---------- Inventario ---------- */

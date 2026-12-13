@@ -161,6 +161,19 @@ export async function run(btn, fn) {
   try { await fn(); } catch (err) { showError(err); } finally { btn.disabled = false; }
 }
 
+/* ---------- Cajas de nivel ---------- */
+// Todas usan la misma imagen, con un tono distinto y su número encima
+export const boxImage = (box) => (box.level
+  ? `<span class="level-box"><img src="${esc(box.image)}" alt="${esc(box.name)}" title="${esc(box.name)}" style="filter:hue-rotate(${Math.round(box.level * 2.3)}deg)"><i>${box.level}</i></span>`
+  : `<img src="${esc(box.image)}" alt="${esc(box.name)}" title="${esc(box.name)}">`);
+// Lo que falta para poder abrir una, contando el tiempo desde la última respuesta
+export const waitOf = (levelCase) => Math.max(0, levelCase.nextIn - (Date.now() - user.free.at));
+export const readyCases = () => (user ? user.level.cases.filter((c) => c.level <= user.level.level && !waitOf(c)) : []);
+export function clock(ms) {
+  const s = Math.ceil(ms / 1000);
+  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+
 /* ---------- Objetos ---------- */
 export function priceText(it) {
   if (it.price == null) return 'Sin precio';

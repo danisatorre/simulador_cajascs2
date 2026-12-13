@@ -1,11 +1,9 @@
 // Nivel del usuario y saldo que da
-import { $, app, euro, post, user, setUser, goLogin, onUser, every, toast, run } from './core.js';
+import {
+  $, app, esc, euro, post, user, setUser, goLogin, onUser, every, toast, run, boxImage, waitOf, readyCases, clock, showReveal, revealSound, bestOf,
+} from './core.js';
 
 const num = (n) => n.toLocaleString('es-ES');
-function clock(ms) {
-  const s = Math.ceil(ms / 1000);
-  return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
-}
 
 export function level() {
   if (!user) { goLogin(); return; }
@@ -34,9 +32,22 @@ export function level() {
         <button class="btn primary" id="claim">Cobrar</button>
       </section>
     </div>
+    <div class="level-head">
+      <div><h2>Cajas de nivel</h2><p class="muted">Cuanto más nivel, mejores premios. Cada una se puede abrir una vez cada 24 horas.</p></div>
+      <div class="toolbar">
+        <a class="btn ghost" id="to-battle" href="#/battles/nivel">Usarlas en una batalla</a>
+        <button class="btn primary" id="open-all"></button>
+      </div>
+    </div>
+    <div class="case-grid level-grid" id="cases"></div>
+    <h2>Cajas de regalo</h2>
+    <p class="muted level-note">Al subir de nivel se ganan aperturas gratis de estas cajas. No caducan.</p>
+    <div class="case-grid level-grid" id="gifts"></div>
     <h2>Cómo se gana experiencia</h2>
     <p class="muted">100 XP por cada euro gastado en cajas y batallas o apostado en el upgrader, la ruleta y crash, ganes o pierdas. Cada apertura gratis da 10 XP. Las batallas cuentan cuando se juegan.</p>`;
 
+  let opening = false;
+  let drawnGifts = '';
   const draw = () => {
     if (!user) return;
     const lv = user.level;
@@ -52,6 +63,34 @@ export function level() {
     $('#daily').textContent = !lv.level ? 'Disponible desde el nivel 1' : wait ? `Disponible en ${clock(wait)}` : 'Cobrar';
     $('#pending-amount').textContent = euro(lv.pending);
     $('#claim').disabled = !lv.pending;
+
+    const ready = readyCases().length;
+    $('#open-all').disabled = opening || !ready;
+    $('#open-all').textContent = ready ? `Abrir todas · ${ready}` : 'Ninguna lista';
+    $('#to-battle').hidden = !ready;
+    const states = lv.cases.map((c) => (c.level > lv.level ? `Nivel ${c.level}` : waitOf(c) ? clock(waitOf(c)) : 'Lista'));
+    // Las tarjetas se crean una vez y luego solo cambia su estado
+    if (!$('#cases').children.length) {
+      $('#cases').innerHTML = lv.cases.map((c) => `
+        <a class="case-card" href="#/case/${c.id}">
+          ${boxImage(c)}
+          <div class="name">${esc(c.name)}</div>
+          <div class="price"></div>
+          <div class="meta"><span>Premio de hasta ${euro(c.maxPrize)}</span></div>
+        </a>`).join('');
+    }
+    [...$('#cases').children].forEach((el, i) => {
+      $('.price', el).textContent = states[i];
+      el.classList.toggle('off', states[i] !== 'Lista');
+    });
+    const gifts = lv.gifts.map((g) => `
+      <a class="case-card ${g.available ? '' : 'off'}" href="#/case/${g.id}">
+        ${boxImage(g)}
+        <div class="name">${esc(g.name)}</div>
+        <div class="price">${g.available === 1 ? '1 gratis' : `${g.available} gratis`}</div>
+        <div class="meta"><span>Cada ${g.every} niveles</span><span>${g.nextAt ? `Próxima: nivel ${g.nextAt}` : ''}</span></div>
+      </a>`).join('');
+    if (gifts !== drawnGifts) { drawnGifts = gifts; $('#gifts').innerHTML = gifts; }
   };
   const claim = (url) => async (e) => {
     await run(e.currentTarget, async () => {
@@ -63,6 +102,17 @@ export function level() {
   };
   $('#daily').addEventListener('click', claim('/api/level/daily'));
   $('#claim').addEventListener('click', claim('/api/level/claim'));
+  $('#open-all').addEventListener('click', async (e) => {
+    opening = true;
+    await run(e.currentTarget, async () => {
+      const { results, account } = await post('/api/level/open-all');
+      setUser(account);
+      revealSound(bestOf(results).rarity);
+      showReveal(results);
+    });
+    opening = false;
+    if ($('#lv')) draw();
+  });
   onUser(draw);
   every(1000, draw);
 }
