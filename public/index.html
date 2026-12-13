@@ -32,7 +32,14 @@
     <div class="account" id="account"></div>
   </header>
 
-  <main id="app" class="container"></main>
+  <div class="layout">
+    <aside class="feed" aria-label="Últimas jugadas">
+      <h2>En directo</h2>
+      <p class="muted" id="feed-empty">Aquí saldrá lo que saque cada usuario.</p>
+      <div id="feed-list"></div>
+    </aside>
+    <main id="app" class="container"></main>
+  </div>
 
   <div id="modal" class="modal" hidden>
     <div class="modal-backdrop" data-close></div>

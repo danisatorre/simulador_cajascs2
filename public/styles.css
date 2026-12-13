@@ -39,6 +39,28 @@ img { display: block; max-width: 100%; }
 
 .container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 32px 20px 64px; flex: 1; }
 
+/* ---------- Últimas jugadas ---------- */
+.layout { display: flex; flex: 1; }
+.layout > .container { min-width: 0; }
+.feed {
+  flex: none; align-self: flex-start; position: sticky; top: 63px; width: 230px; height: calc(100vh - 63px);
+  padding: 16px 10px; overflow-y: auto; scrollbar-width: thin; border-right: 1px solid var(--line);
+}
+.feed h2 { font-size: 14px; margin: 0 6px 10px; }
+.feed > p { margin: 0 6px; font-size: 13px; }
+.feed-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px; margin-bottom: 6px;
+  background: var(--surface); border-radius: 8px; border-left: 3px solid var(--c); transition: background .2s;
+}
+.feed-row:hover { background: var(--surface-2); }
+.feed-row.fresh { animation: rise .3s var(--ease-out); }
+.feed-row img, .feed-row i { flex: none; width: 52px; height: 40px; object-fit: contain; }
+.feed-row i { display: grid; place-items: center; font-size: 22px; font-style: normal; }
+.feed-text { min-width: 0; font-size: 12px; line-height: 1.35; }
+.feed-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.feed-text small { color: var(--muted); font-size: 11px; }
+.feed-text em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+
 /* ---------- Topbar ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 20;
@@ -556,7 +578,8 @@ button.slot:hover { border-color: var(--lose); }
 .player-row:hover { background: var(--surface-2); }
 .player-row > :last-child { margin-left: auto; text-align: right; }
 
-@media (max-width: 900px) {
+/* 900px de contenido más el panel de la izquierda */
+@media (max-width: 1130px) {
   .columns, .columns.crash, .columns.plinko { grid-template-columns: minmax(0, 1fr); }
   .sticky { position: static; max-height: none; }
   .upgrader { grid-template-columns: 1fr 1fr; }
@@ -571,6 +594,17 @@ button.slot:hover { border-color: var(--lose); }
   .topbar { gap: 14px; }
   .nav a { padding-inline: 7px; font-size: 14px; }
   .brand span:last-child { display: none; }
+}
+
+/* Sin sitio a la izquierda: el panel pasa a ser una tira encima del contenido */
+@media (max-width: 900px) {
+  .layout { flex-direction: column; }
+  .layout > .container { flex: 1 0 auto; }
+  .feed { position: static; align-self: stretch; width: auto; height: auto; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .feed h2 { margin: 0 0 6px; }
+  .feed > p { margin: 0; }
+  #feed-list { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .feed-row { flex: none; width: 190px; margin: 0; }
 }
 
 @media (max-width: 720px) {

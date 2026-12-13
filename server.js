@@ -15,8 +15,12 @@ const { account, sendAvatar } = require('./lib/account');
 const levels = require('./lib/levels');
 const { players, collection } = require('./lib/players');
 const contract = require('./lib/games/contract');
+const { addPlays, asPlayer } = require('./lib/feed');
 
 const PORT = process.env.PORT || 3000;
+// Lo que tarda en parar la ruleta de una caja, y cada una de las siguientes (public/app.js)
+const OPENING = 5600;
+const OPENING_STEP = 280;
 
 const app = express();
 // Respeta X-Forwarded-* solo si viene de un proxy en la misma máquina o red privada
@@ -84,7 +88,8 @@ app.get('/api/cases/:id', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// Body: { count } y, para gastar las de regalo por subir de nivel, { free: true }
+// Body: { count } y, para gastar las de regalo por subir de nivel, { free: true }.
+// quick: sin animación, así que sale en el panel de últimas jugadas al momento.
 app.post('/api/cases/:id/open', action(async (req) => {
   const box = findBox(req.params.id);
   const count = box.kind === 'level' ? 1 : Math.min(Math.max(parseInt(req.body?.count, 10) || 1, 1), 10);
@@ -107,7 +112,9 @@ app.post('/api/cases/:id/open', action(async (req) => {
   const results = Array.from({ length: count }, () => roll(box));
   await economy.addItems(userId, results);
   if (xp) await levels.addXp(userId, xp);
-  return { results: results.map(withPrice), price: boxPrice(box) };
+  const won = results.map(withPrice);
+  addPlays(asPlayer(req.user), won.map((item) => ({ game: box.name, item })), req.body?.quick === true ? 0 : OPENING + (count - 1) * OPENING_STEP);
+  return { results: won, price: boxPrice(box) };
 }));
 
 app.get('/api/inventory', auth.requireUser, async (req, res, next) => {
@@ -146,7 +153,9 @@ app.post('/api/level/open-all', action(async (req) => {
   await economy.charge(userId, 0, { opened: ready.length });
   const results = ready.map((level) => roll(findBox(`nivel-${level}`)));
   await economy.addItems(userId, results);
-  return { results: results.map(withPrice) };
+  const won = results.map(withPrice);
+  addPlays(asPlayer(req.user), won.map((item, i) => ({ game: `Caja de nivel ${ready[i]}`, item })));
+  return { results: won };
 }));
 
 // Pone a cero las estadísticas; el saldo, las skins y el nivel no cambian

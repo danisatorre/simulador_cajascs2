@@ -17,6 +17,7 @@ import { hilo } from './games/hilo.js';
 import { account, uploadAvatar, onAvatarPick } from './account.js';
 import { level } from './level.js';
 import { players, profile, collection } from './players.js';
+import './feed.js';
 
 function formatDate(d) {
   if (!d) return 'Nueva';
@@ -203,7 +204,7 @@ async function casePage(id) {
     if (!user) { goLogin(); return; }
     busy = true; drawButton();
     try {
-      const { results, price, account } = await post(`/api/cases/${encodeURIComponent(box.id)}/open`, { count: free ? Math.min(howMany(), gifts()) : howMany(), free });
+      const { results, price, account } = await post(`/api/cases/${encodeURIComponent(box.id)}/open`, { count: free ? Math.min(howMany(), gifts()) : howMany(), free, quick: prefs.quick });
       box.price = price;
       setUser(account);
       if (!prefs.quick) {

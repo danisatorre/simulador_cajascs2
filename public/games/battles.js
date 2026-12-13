@@ -4,9 +4,8 @@ import {
 } from '../core.js';
 import { TOKEN, idleReels, spinReel } from '../reel.js';
 
-const ROUND = 4200; // ms por ronda: giro y pausa
 const PAUSE = 800;
-const LONGEST = 90000; // con muchas cajas las rondas se acortan para no pasar de aquí
+const DELIVERY = 1000; // margen para que el servidor entregue el premio al terminar
 const MIN_SPIN = 700; // si las rondas son más cortas que esto, cada giro enseña varias
 const SHOWN = 60; // skins que se dibujan por jugador
 const ADD = [1, 5, 10, 50, 100];
@@ -158,8 +157,7 @@ export async function battles(from) {
     const { id, account } = await post('/api/battles', {
       boxes: group(chosen).flatMap((b) => Array(b.times).fill(b.id)), seats, bots, teams, low, token: token && tokenFits(),
     });
-    // Contra bots ya está jugada: el número de skins delataría quién gana
-    setUser({ ...account, inventoryCount: user.inventoryCount });
+    setUser(account);
     location.hash = `#/battle/${id}`;
   }));
   drawChosen();
@@ -208,22 +206,17 @@ export async function battle(id) {
     const startedAt = performance.now() - b.elapsed;
     const root = $('.battle-cols');
     const count = b.rounds.length;
-    const round = Math.min(ROUND, LONGEST / count);
+    const round = b.roundTime;
     const step = Math.max(1, Math.ceil(MIN_SPIN / round)); // rondas por giro
     const pause = Math.min(PAUSE, step * round * 0.2);
     const boxes = new Map(await load(Promise.all(group(b.boxes).map(async ({ id: boxId }) => [boxId, { ...await getCase(boxId), token: b.token }]))));
     const inTime = b.elapsed < count * round;
     const totals = b.players.map(() => 0);
-    let skip = false;
-    if (inTime) {
-      $('#actions').innerHTML = '<button class="btn ghost" id="skip">Ver resultado</button>';
-      $('#skip').addEventListener('click', (e) => { skip = true; e.currentTarget.disabled = true; });
-    }
     let r = 0;
     while (r < count) {
       // Las rondas que ya han pasado se muestran directamente
       const at = (performance.now() - startedAt) / round;
-      const past = skip ? count : at - r > step / 2 ? Math.min(count, Math.max(r + 1, Math.round(at))) : r;
+      const past = at - r > step / 2 ? Math.min(count, Math.max(r + 1, Math.round(at))) : r;
       if (past > r) { addRounds(b, r, past, totals); r = past; continue; }
       const to = count - r < step * 1.5 ? count : r + step; // sin dejar un último giro demasiado corto
       const end = startedAt + to * round;
@@ -239,10 +232,9 @@ export async function battle(id) {
       if (!root.isConnected) return;
       addRounds(b, r, to, totals);
       r = to;
-      if (!skip) await sleep(Math.max(0, end - performance.now()));
+      await sleep(Math.max(0, end - performance.now()));
       if (!root.isConnected) return;
     }
-    $('#actions').innerHTML = '';
     markBox(null);
     if (count > SHOWN) {
       // No caben todas: al acabar se dejan las más valiosas
@@ -257,13 +249,19 @@ export async function battle(id) {
     });
     document.querySelectorAll('[data-team-col]').forEach((el, t) => el.classList.add(teamOf(b.winners[0]) === t ? 'winner' : 'loser'));
     const prizes = b.prizes || [sumOf(b.totals)];
+    // En las de equipos, parte del premio puede ir en saldo para que sea el 50 % exacto
+    const prizeText = (i) => {
+      const cash = b.cash?.[i] || 0;
+      const skins = Math.round((prizes[i] - cash) * 100) / 100;
+      return [(skins || !cash) && `${euro(skins)} en skins`, cash && `${euro(cash)} en saldo`].filter(Boolean).join(' y ');
+    };
     $('#status').textContent = b.teams
-      ? `Gana el equipo ${teamOf(b.winners[0]) + 1}: ${b.winners.map((w, i) => `${b.players[w]} se lleva ${euro(prizes[i])}`).join(' y ')} en skins`
+      ? `Gana el equipo ${teamOf(b.winners[0]) + 1}: ${b.winners.map((w, i) => `${b.players[w]} se lleva ${prizeText(i)}`).join('; ')}`
       : `${b.players[b.winners[0]]} gana ${euro(prizes[0])} en skins`;
     if (inTime && user && b.playerIds.includes(user.id)) {
       const mine = b.winners.findIndex((w) => b.playerIds[w] === user.id);
-      if (mine >= 0) { revealSound(bestOf(b.rounds.flat()).rarity); toast(`¡Ganas la batalla! ${euro(prizes[mine])} en skins`, 'good'); } else loseSound();
-      refreshUser().catch(() => {});
+      if (mine >= 0) { revealSound(bestOf(b.rounds.flat()).rarity); toast(`¡Ganas la batalla! ${prizeText(mine)}`, 'good'); } else loseSound();
+      setTimeout(() => refreshUser().catch(() => {}), DELIVERY);
     }
   };
 
@@ -290,8 +288,7 @@ export async function battle(id) {
     document.querySelectorAll('[data-act]').forEach((btn) => btn.addEventListener('click', () => run(btn, async () => {
       const { act, team } = btn.dataset;
       const { account } = await post(`/api/battles/${id}/${act}`, team ? { team: Number(team) } : {});
-      // El número de skins delataría quién gana antes de que acabe la animación
-      setUser({ ...account, inventoryCount: user.inventoryCount });
+      setUser(account);
     })));
     const box = await load(getCase(b.boxes[0].id));
     columns().forEach((col) => idleReels($('.reels', col), box, 1));
