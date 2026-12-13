@@ -11,6 +11,7 @@ import { roulette } from './games/roulette.js';
 import { crash } from './games/crash.js';
 import { jackpot } from './games/jackpot.js';
 import { battles, battle } from './games/battles.js';
+import { gallina } from './games/gallina.js';
 import { hilo } from './games/hilo.js';
 import { account, uploadAvatar, onAvatarPick } from './account.js';
 import { level } from './level.js';
@@ -55,10 +56,16 @@ async function home() {
       <div><b>Caja inicial gratis</b><span id="starter-info"></span></div>
       <span class="btn primary small">Abrir gratis</span>
     </a>
-    <a class="starter" href="#/hilo">
-      <div><b>¿Más cara o más barata?</b><span>Adivina el precio de las skins y gana hasta 20 € al día, sin apostar nada.</span></div>
-      <span class="btn primary small">Jugar gratis</span>
-    </a>
+    <div class="starter-games">
+      <a class="starter" href="#/hilo">
+        <div><b>¿Más cara o más barata?</b><span>Adivina el precio de las skins y gana hasta 20 € al día.</span></div>
+        <span class="btn primary small">Jugar gratis</span>
+      </a>
+      <a class="starter" href="#/gallina">
+        <div><b>La gallina</b><span>Esquiva cajas y granadas. Sin límite, pero difícil.</span></div>
+        <span class="btn primary small">Jugar gratis</span>
+      </a>
+    </div>
     <div class="chips spaced" id="kind">
       ${Object.entries(KINDS).map(([k, { label }]) => `<button class="chip" data-kind="${k}">${label} · ${list.filter((c) => c.kind === k).length}</button>`).join('')}
     </div>
@@ -395,7 +402,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, hilo, level, players, user: profile, collection, account };
+const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, hilo, gallina, level, players, user: profile, collection, account };
 const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
 async function route() {
   leaveView();

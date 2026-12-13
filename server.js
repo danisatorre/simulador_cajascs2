@@ -7,7 +7,7 @@ const live = require('./lib/live');
 const { UserError } = require('./lib/errors');
 const { boxes, roll } = require('./lib/catalog');
 const { refreshPrices, withPrice, pricesUpdatedAt } = require('./lib/prices');
-const { boxCost } = require('./lib/shop');
+const { boxCost, priceRange } = require('./lib/shop');
 const { action } = require('./lib/action');
 const economy = require('./lib/economy');
 const { account, sendAvatar } = require('./lib/account');
@@ -35,6 +35,7 @@ app.use('/api/contract', contract.router);
 app.use('/api/roulette', require('./lib/games/roulette'));
 app.use('/api/crash', require('./lib/games/crash'));
 app.use('/api/jackpot', require('./lib/games/jackpot'));
+app.use('/api/gallina', require('./lib/games/gallina'));
 app.use('/api/hilo', require('./lib/games/hilo'));
 app.use('/api/battles', require('./lib/games/battles'));
 
@@ -70,8 +71,11 @@ app.get('/api/cases/:id', async (req, res, next) => {
     const box = findBox(req.params.id);
     await refreshPrices();
     const { tiers, odds, ...info } = box;
+    const withRange = (it) => ({ ...it, range: priceRange(it) });
     res.json({
       ...info,
+      items: box.items.map(withRange),
+      rare: box.rare.map(withRange),
       price: boxPrice(box),
       odds: tiers.map(({ rarity, chance }) => ({ rarity, chance: chance * 100 })),
     });

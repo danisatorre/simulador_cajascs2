@@ -423,6 +423,23 @@ button.slot:hover { border-color: var(--lose); }
 .toasts { position: fixed; z-index: 60; right: 18px; top: 76px; pointer-events: none; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .toast { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-weight: 500; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); animation: rise .3s var(--ease-out); }
 
+.item .price.range { font-size: 13px; margin-top: auto; }
+.starter-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; margin: -10px 0 22px; }
+.starter-games .starter { margin: 0; }
+
+/* ---------- La gallina ---------- */
+.gallina {
+  position: relative; max-width: clamp(280px, (100svh - 250px) * 1.2, 780px); margin: 0 auto 14px; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--line); cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.gallina canvas { display: block; width: 100%; aspect-ratio: 6 / 5; }
+.gallina-text {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 20px; text-align: center; text-shadow: 0 2px 10px #000; pointer-events: none;
+}
+.gallina-text:not(:empty) { background: rgba(14, 15, 18, .5); }
+.gallina-text b { font-size: clamp(26px, 6vw, 40px); }
+
 /* ---------- ¿Más cara o más barata? ---------- */
 .hilo { display: grid; grid-template-columns: minmax(0, 300px) minmax(190px, 240px) minmax(0, 300px); gap: 28px; justify-content: center; align-items: center; }
 .hilo .item .skin { font-size: 17px; }
@@ -488,6 +505,7 @@ button.slot:hover { border-color: var(--lose); }
 
 @media (max-width: 1320px) {
   .nav a { padding-inline: 7px; font-size: 14px; }
+  .brand span:last-child { display: none; }
 }
 
 @media (max-width: 720px) {
@@ -496,7 +514,6 @@ button.slot:hover { border-color: var(--lose); }
   .hilo-ask p { min-height: 1.5em; }
   .topbar { gap: 14px; padding: 12px 16px; flex-wrap: wrap; }
   .nav { order: 3; width: 100%; }
-  .brand span:last-child { display: none; }
   .account { gap: 10px; }
   .account-link { gap: 6px; }
   .account-name { max-width: 56px; }

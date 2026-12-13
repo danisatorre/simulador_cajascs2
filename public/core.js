@@ -172,6 +172,13 @@ export const priceTitle = (it) => (it.price == null ? 'No hay datos de mercado p
 export const totalPrice = (items) => items.reduce((s, it) => s + (it.price ?? 0), 0);
 export const fullName = (it) => (it.stattrak ? 'StatTrak™ ' : '') + it.name;
 
+// Lo que puede valer una skin de una caja: depende del desgaste y de si es StatTrak™
+function rangeText(range) {
+  if (!range) return 'Sin precio';
+  const [min, max] = range;
+  return min === max ? euro(min) : `${euro(min)} – ${euro(max)}`;
+}
+
 // owned: objeto concreto (con desgaste y StatTrak) y no una entrada del catálogo
 export function itemCard(it, { i = 0, cls = '', owned = it.price !== undefined, foot = '' } = {}) {
   const [weapon, ...rest] = it.name.split(' | ');
@@ -186,6 +193,7 @@ export function itemCard(it, { i = 0, cls = '', owned = it.price !== undefined, 
       <div class="skin">${esc(skin)}</div>
       <div class="row"><span>${left}</span><span>${st}${wear}</span></div>
       ${it.price !== undefined ? `<div class="price" title="${priceTitle(it)}">${priceText(it)}</div>` : ''}
+      ${it.range !== undefined ? `<div class="price range" title="Según el desgaste y si es StatTrak™">${rangeText(it.range)}</div>` : ''}
       ${foot}
     </article>`;
 }

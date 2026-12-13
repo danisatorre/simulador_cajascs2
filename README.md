@@ -31,6 +31,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
   en los contratos de mejora.
 - **Caja inicial** gratuita: hasta 10 aperturas acumuladas, una nueva cada 3 minutos.
 - Minijuegos: upgrader, contratos de mejora, crash, ruleta, bote y batallas de cajas.
+- **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
 
 ## Economía
@@ -55,6 +56,9 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
   sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel.
 - ¿Más cara o más barata? (`lib/games/hilo.js`): cada acierto da 0,05 € por racha, hasta 0,50 €, con un máximo de 20 € al
   día por cuenta. No da experiencia.
+- La gallina (`lib/games/gallina.js`): 0,05 € por obstáculo a partir del undécimo. No tiene límite diario, pero la
+  dificultad crece hasta que es imposible seguir. El navegador envía las pulsaciones y el servidor repite la partida con
+  las mismas reglas (`public/games/gallina-sim.mjs`) para calcular la puntuación.
 - La caja inicial se edita en `data/starter-case.json`.
 
 Las rondas de crash y del bote viven en memoria. Si el servidor se reinicia con una a medias, al arrancar se devuelve a
@@ -96,7 +100,7 @@ Las rutas marcadas con 🔒 requieren sesión.
 | Método | Ruta | Descripción |
 | --- | --- | --- |
 | GET | `/api/cases` | Cajas, colecciones y cápsulas con su precio |
-| GET | `/api/cases/:id` | Contenido, precio y probabilidades |
+| GET | `/api/cases/:id` | Contenido con el rango de precios de cada skin, precio y probabilidades |
 | POST 🔒 | `/api/cases/:id/open` | Abre. Body: `{ count: 1-10 }` |
 | POST | `/api/auth/register` | Body: `{ email, username, password }` |
 | POST | `/api/auth/login` | Body: `{ login, password }` (`login`: correo o usuario) |
@@ -118,6 +122,7 @@ Las rutas marcadas con 🔒 requieren sesión.
 | POST 🔒 | `/api/contract/preview`, `/api/contract` | Body: `{ uids }` |
 | POST 🔒 | `/api/roulette` | Body: `{ uids, color: red, black o green }` |
 | POST 🔒 | `/api/crash/bet`, `/api/crash/cashout` | Body de bet: `{ amount, auto }` |
+| POST 🔒 | `/api/gallina/start`, `/api/gallina/finish` | Empieza y termina una partida. Body de finish: `{ seed, flaps }` |
 | POST 🔒 | `/api/hilo`, `/api/hilo/guess` | Partida actual y respuesta. Body de guess: `{ round, higher }` |
 | POST 🔒 | `/api/jackpot/deposit`, `/api/jackpot/withdraw` | Body de deposit: `{ uids }` |
 | GET | `/api/battles/:id` | Resumen de una batalla |
