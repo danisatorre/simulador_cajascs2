@@ -7,7 +7,7 @@ import { TOKEN, idleReels, spinReel } from '../reel.js';
 const ROUND = 4200; // ms por ronda: giro y pausa
 const PAUSE = 800;
 const LONGEST = 90000; // con muchas cajas las rondas se acortan para no pasar de aquí
-const MIN_SPIN_ROUND = 900; // más cortas que esto, se enseñan sin girar
+const MIN_SPIN = 700; // si las rondas son más cortas que esto, cada giro enseña varias
 const SHOWN = 60; // skins que se dibujan por jugador
 const ADD = [1, 5, 10, 50, 100];
 
@@ -209,8 +209,8 @@ export async function battle(id) {
     const root = $('.battle-cols');
     const count = b.rounds.length;
     const round = Math.min(ROUND, LONGEST / count);
-    const spins = round >= MIN_SPIN_ROUND;
-    const pause = Math.min(PAUSE, round * 0.2);
+    const step = Math.max(1, Math.ceil(MIN_SPIN / round)); // rondas por giro
+    const pause = Math.min(PAUSE, step * round * 0.2);
     const boxes = new Map(await load(Promise.all(group(b.boxes).map(async ({ id: boxId }) => [boxId, { ...await getCase(boxId), token: b.token }]))));
     const inTime = b.elapsed < count * round;
     const totals = b.players.map(() => 0);
@@ -219,22 +219,26 @@ export async function battle(id) {
       $('#actions').innerHTML = '<button class="btn ghost" id="skip">Ver resultado</button>';
       $('#skip').addEventListener('click', (e) => { skip = true; e.currentTarget.disabled = true; });
     }
-    if (!spins) columns().forEach((col) => { $('.reels', col).hidden = true; });
     let r = 0;
     while (r < count) {
       // Las rondas que ya han pasado se muestran directamente
-      const past = skip ? count : Math.min(count, Math.floor((performance.now() - startedAt) / round + 0.5));
+      const at = (performance.now() - startedAt) / round;
+      const past = skip ? count : at - r > step / 2 ? Math.min(count, Math.max(r + 1, Math.round(at))) : r;
       if (past > r) { addRounds(b, r, past, totals); r = past; continue; }
-      const end = startedAt + (r + 1) * round;
+      const to = count - r < step * 1.5 ? count : r + step; // sin dejar un último giro demasiado corto
+      const end = startedAt + to * round;
       markBox(b.boxes[r].id);
-      $('#status').textContent = `Ronda ${r + 1} de ${count}`;
-      if (spins) {
-        const duration = Math.max(100, Math.min(round - pause, end - performance.now() - pause / 2));
-        await Promise.all(columns().map((col, i) => spinReel($('.reel', col), boxes.get(b.boxes[r].id), b.rounds[r][i], duration, i === 0)));
-        if (!root.isConnected) return;
-      }
-      addRounds(b, r, r + 1, totals);
-      r++;
+      $('#status').textContent = to - r > 1 ? `Rondas ${r + 1} a ${to} de ${count}` : `Ronda ${r + 1} de ${count}`;
+      const duration = Math.max(100, Math.min((to - r) * round - pause, end - performance.now() - pause / 2));
+      await Promise.all(columns().map((col, i) => {
+        // Con varias rondas en un giro, la barra para en la mejor skin de cada jugador
+        let best = r;
+        for (let k = r + 1; k < to; k++) if ((b.rounds[k][i].price ?? 0) > (b.rounds[best][i].price ?? 0)) best = k;
+        return spinReel($('.reel', col), boxes.get(b.boxes[best].id), b.rounds[best][i], duration, i === 0);
+      }));
+      if (!root.isConnected) return;
+      addRounds(b, r, to, totals);
+      r = to;
       if (!skip) await sleep(Math.max(0, end - performance.now()));
       if (!root.isConnected) return;
     }

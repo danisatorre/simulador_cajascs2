@@ -424,6 +424,8 @@ button.slot:hover { border-color: var(--lose); }
 .battle-cols header { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-variant-numeric: tabular-nums; }
 .battle-cols header b { overflow: hidden; text-overflow: ellipsis; }
 .battle-cols .item-grid { margin-top: 12px; }
+/* La barra sigue a la vista aunque se baje a mirar las skins */
+.battle-cols .reels { position: sticky; top: 72px; z-index: 6; background: var(--surface); border-radius: 10px; }
 .battle-cols .winner { box-shadow: 0 0 0 2px var(--win); }
 .battle-cols .loser { opacity: .55; }
 
@@ -572,6 +574,7 @@ button.slot:hover { border-color: var(--lose); }
 }
 
 @media (max-width: 720px) {
+  .battle-cols .reels { top: 112px; }
   .battle-teams .panel { flex-direction: column; gap: 0; }
   .hilo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .hilo-ask { order: 1; grid-column: 1 / -1; }
