@@ -4,13 +4,14 @@ import {
 } from '../core.js';
 
 const FACTORS = [[0, 'Todos'], [1.5, '×1,5'], [2, '×2'], [5, '×5'], [10, '×10'], [50, '×50']];
+const STAKE_SHOWN = 11; // skins apostadas que se dibujan; del resto solo se dice cuántas son
 const keyOf = (t) => `${t.id}|${t.stattrak}|${t.wearShort}`;
 
 export async function upgrader() {
   app.innerHTML = `
     <div class="page-head"><div>
       <h1>Upgrader</h1>
-      <p>Apuesta hasta 10 skins por otra más valiosa. Arrastra la zona verde para elegir dónde quieres que caiga la flecha.</p>
+      <p>Apuesta todas las skins que quieras por otra más valiosa. Arrastra la zona verde para elegir dónde quieres que caiga la flecha.</p>
     </div></div>
     <section class="panel upgrader">
       <div class="upg-side"><h2>Apuestas</h2><div id="stake"></div></div>
@@ -85,7 +86,7 @@ export async function upgrader() {
   const draw = () => {
     const chosen = picker?.selected || [];
     $('#stake').innerHTML = chosen.length
-      ? `<div class="stake-list">${chosen.map((it) => `<img src="${esc(it.image)}" alt="${esc(it.name)}" title="${esc(fullName(it))} · ${euro(it.price)}">`).join('')}</div><b class="big-price">${euro(picker.total)}</b>`
+      ? `<div class="stake-list">${chosen.slice(0, STAKE_SHOWN).map((it) => `<img src="${esc(it.image)}" alt="${esc(it.name)}" title="${esc(fullName(it))} · ${euro(it.price)}">`).join('')}${chosen.length > STAKE_SHOWN ? `<span>+${chosen.length - STAKE_SHOWN}</span>` : ''}</div><b class="big-price">${euro(picker.total)}</b>`
       : '<p class="muted">Ninguna skin elegida</p>';
     $('#goal').innerHTML = target
       ? `<div class="goal"><img src="${esc(target.image)}" alt=""><div>${esc(fullName(target))}<small class="muted">${esc([target.wear, target.phase].filter(Boolean).join(' · '))}</small></div></div><b class="big-price">${euro(target.price)}</b>`
@@ -125,7 +126,7 @@ export async function upgrader() {
     drawTargets(); draw();
   });
 
-  picker = await itemPicker($('#mine'), { max: 10, onChange: () => { if (picker) { draw(); loadTargets(); } } });
+  picker = await itemPicker($('#mine'), { max: Infinity, onChange: () => { if (picker) { draw(); loadTargets(); } } });
   draw();
   loadTargets();
 

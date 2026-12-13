@@ -33,8 +33,10 @@ npm start                 # http://localhost:4000 (PORT en .env)
   inventario de cada jugador.
 - Las colecciones que repiten el contenido de una caja no se ofrecen (`repeatsCase` en `lib/catalog.js`), pero se usan
   en los contratos de mejora.
-- **Caja inicial** gratuita: hasta 10 aperturas acumuladas, una nueva cada 3 minutos.
-- Minijuegos: upgrader, contratos de mejora, crash, ruleta, bote y batallas de cajas (contra usuarios o bots).
+- **Caja inicial** gratuita, sin límite ni espera. Casi siempre da skins de 0,03 a 0,05 €, nunca más de 5 €, y no da
+  experiencia.
+- Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta, bote y batallas de cajas (contra
+  usuarios o bots, con las cajas que se quiera).
 - **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
 
@@ -47,6 +49,7 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
 | Cajas, colecciones, cápsulas y batallas | 90 % | `CASE_RETURN` en `lib/shop.js` |
 | Upgrader | 95 % | `RETURN` en `lib/games/upgrader.js` |
 | Crash | 95 % | `RETURN` en `lib/games/crash.js` |
+| Plinko | 94–95 % | `HALVES` en `lib/games/plinko.js` |
 | Ruleta | 93,3 % | `PAYS` en `lib/games/roulette.js` |
 | Contratos | Según las skins, como en el juego; algunos dan beneficio | — |
 | Bote | 100 % (entre jugadores) | — |
@@ -55,8 +58,8 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
   de los premios no tiene precio conocido, la caja no se puede abrir.
 - Los contratos siguen las reglas del juego (10 skins del mismo grado, o 5 encubiertas por un cuchillo o guantes) y no
   tienen ningún coste añadido.
-- Niveles (`lib/levels.js`): 1 XP por céntimo gastado o apostado (el bote y los contratos no cuentan) y 10 por apertura
-  gratis. El nivel n se alcanza con 100·n² XP, hasta el 150. Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
+- Niveles (`lib/levels.js`): 1 XP por céntimo gastado o apostado (el bote y los contratos no cuentan). Las cajas gratis no dan
+  experiencia. El nivel n se alcanza con 100·n² XP, hasta el 150. Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
   sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel.
 - Cajas de nivel (`lib/levelcases.js`): el premio máximo va de 15 € (nivel 5) a 2000 € (nivel 150). El contenido se elige
   con los precios del momento, así que cambia con ellos y nunca supera ese máximo. Para usarlas en una batalla contra
@@ -68,7 +71,10 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
 - La gallina (`lib/games/gallina.js`): 0,05 € por obstáculo a partir del undécimo. No tiene límite diario, pero la
   dificultad crece hasta que es imposible seguir. El navegador envía las pulsaciones y el servidor repite la partida con
   las mismas reglas (`public/games/gallina-sim.mjs`) para calcular la puntuación.
-- La caja inicial se edita en `data/starter-case.json`.
+- Caja inicial: las probabilidades y el precio máximo de cada grado están en `STARTER_TIERS` (`lib/levelcases.js`). Las skins
+  se eligen con los precios del momento, y el nombre y la imagen están en `data/starter-case.json`.
+- Las batallas admiten hasta 1000 cajas (`MAX_ROUNDS` en `lib/games/battles.js`): cada una se guarda entera en un solo
+  documento de MongoDB, que no puede pasar de 16 MB.
 
 Las rondas de crash y del bote viven en memoria. Si el servidor se reinicia con una a medias, al arrancar se devuelve a
 cada uno su apuesta. Por eso la web debe correr en **un solo proceso**: con pm2, en modo `fork` (el normal), no `cluster`.
@@ -132,6 +138,8 @@ Las rutas marcadas con 🔒 requieren sesión.
 | POST 🔒 | `/api/contract/preview`, `/api/contract` | Body: `{ uids }` |
 | POST 🔒 | `/api/roulette` | Body: `{ uids, color: red, black o green }` |
 | POST 🔒 | `/api/crash/bet`, `/api/crash/cashout` | Body de bet: `{ amount, auto }` |
+| GET | `/api/plinko` | Multiplicadores de cada tablero |
+| POST 🔒 | `/api/plinko` | Body: `{ amount, balls: 1-100, rows: 8, 12 o 16, risk: low, medium o high }` (`amount`: € por bola) |
 | POST 🔒 | `/api/gallina/start`, `/api/gallina/finish` | Empieza y termina una partida. Body de finish: `{ seed, flaps }` |
 | POST 🔒 | `/api/hilo`, `/api/hilo/guess` | Partida actual y respuesta. Body de guess: `{ round, higher }` |
 | POST 🔒 | `/api/jackpot/deposit`, `/api/jackpot/withdraw` | Body de deposit: `{ uids }` |

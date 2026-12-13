@@ -348,6 +348,7 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 .upg-side { text-align: center; min-width: 0; }
 .stake-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px; }
 .stake-list img { width: 72px; background: var(--surface-2); border-radius: 8px; padding: 4px; }
+.stake-list span { align-self: center; padding: 0 8px; color: var(--muted); font-weight: 600; }
 .goal { font-weight: 600; margin-bottom: 10px; }
 .goal img { width: min(190px, 100%); margin: 0 auto 8px; }
 .goal small { display: block; font-weight: 400; }
@@ -393,6 +394,12 @@ button.slot:hover { border-color: var(--lose); }
 .box-strip { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .box-strip img { width: 56px; height: 42px; object-fit: contain; border-radius: 8px; transition: background .2s, box-shadow .2s; }
 .box-strip img.active { background: var(--surface-2); box-shadow: 0 0 0 2px var(--accent); }
+.box-count { position: relative; display: block; }
+.box-count em {
+  position: absolute; left: 1px; top: 1px; padding: 0 5px; border-radius: 6px; line-height: 1.5;
+  background: var(--accent); color: #17130a; font-size: 11px; font-weight: 700; font-style: normal;
+}
+.add-count { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-size: 13px; }
 .box-strip.editable { min-height: 60px; margin: 14px 0; }
 .box-strip.editable button { border-radius: 8px; background: var(--bg); padding: 4px; }
 .box-strip.editable button:hover { box-shadow: 0 0 0 1px var(--lose); }
@@ -409,7 +416,7 @@ button.slot:hover { border-color: var(--lose); }
 }
 .battle-row:hover { background: var(--surface-2); }
 .battle-row .box-strip { flex: 1; min-width: 0; }
-.battle-row > div:nth-child(2) { text-align: right; }
+.battle-row > div:nth-child(2) { text-align: right; max-width: 45%; }
 .battle-row small { display: block; }
 #waiting { margin-bottom: 28px; }
 .battle-cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px; margin-top: 20px; align-items: start; }
@@ -424,8 +431,22 @@ button.slot:hover { border-color: var(--lose); }
 .toast { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-weight: 500; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); animation: rise .3s var(--ease-out); }
 
 .item .price.range { font-size: 13px; margin-top: auto; }
-.starter-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 12px; margin: -10px 0 22px; }
+.starter-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 12px; margin: -10px 0 22px; }
 .starter-games .starter { margin: 0; }
+
+/* ---------- Plinko ---------- */
+.columns.plinko { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+.plinko canvas { display: block; width: 100%; aspect-ratio: 700 / 560; }
+/* Cada casilla queda justo debajo del hueco entre dos clavos */
+.plinko-slots { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 0 calc(50% / (var(--n) + 1)); container-type: inline-size; }
+.plinko-slots span {
+  margin: 0 1px; padding: .7em 0; border-radius: 5px; text-align: center; overflow: hidden;
+  background: color-mix(in srgb, var(--c) 28%, var(--surface-2)); border-bottom: 3px solid var(--c);
+  font-size: clamp(7px, calc(34cqw / var(--n)), 15px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums;
+}
+.plinko-history { margin-top: 16px; min-height: 34px; }
+.plinko .field .seg { align-self: flex-start; background: var(--bg); }
+.plinko .seg button:disabled { opacity: .5; cursor: default; }
 
 /* ---------- La gallina ---------- */
 .gallina {
@@ -508,7 +529,7 @@ button.slot:hover { border-color: var(--lose); }
 .player-row > :last-child { margin-left: auto; text-align: right; }
 
 @media (max-width: 900px) {
-  .columns, .columns.crash { grid-template-columns: minmax(0, 1fr); }
+  .columns, .columns.crash, .columns.plinko { grid-template-columns: minmax(0, 1fr); }
   .sticky { position: static; max-height: none; }
   .upgrader { grid-template-columns: 1fr 1fr; }
   .upgrader .wheel-box, .upgrader .btn.big { grid-column: 1 / -1; }
@@ -518,7 +539,8 @@ button.slot:hover { border-color: var(--lose); }
   .crash-board { height: 300px; }
 }
 
-@media (max-width: 1320px) {
+@media (max-width: 1500px) {
+  .topbar { gap: 14px; }
   .nav a { padding-inline: 7px; font-size: 14px; }
   .brand span:last-child { display: none; }
 }

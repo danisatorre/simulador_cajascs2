@@ -77,11 +77,11 @@ export const freshCase = (id) => { boxCache.delete(id); return getCase(id); };
 export const avatar = ({ id, username, avatar: version }, cls = '') => (version
   ? `<img class="avatar ${cls}" src="/api/avatars/${id}?v=${version}" alt="">`
   : `<span class="avatar ${cls}" aria-hidden="true">${esc([...username][0].toUpperCase())}</span>`);
-export let user = null; // { id, username, email, avatar, createdAt, balance, stats, inventoryCount, free, level }
+export let user = null; // { id, username, email, avatar, createdAt, balance, stats, inventoryCount, level, at }
 const userListeners = new Set();
 export function setUser(next) {
   if (user && user.id === next?.id && next.level.level > user.level.level) toast(`¡Has subido al nivel ${next.level.level}!`, 'good');
-  user = next && { ...next, free: { ...next.free, at: Date.now() } };
+  user = next && { ...next, at: Date.now() };
   $('#balance').hidden = !user;
   $('#inv-count').hidden = !user;
   $('#account').innerHTML = user
@@ -167,7 +167,7 @@ export const boxImage = (box) => (box.level
   ? `<span class="level-box"><img src="${esc(box.image)}" alt="${esc(box.name)}" title="${esc(box.name)}" style="filter:hue-rotate(${Math.round(box.level * 2.3)}deg)"><i>${box.level}</i></span>`
   : `<img src="${esc(box.image)}" alt="${esc(box.name)}" title="${esc(box.name)}">`);
 // Lo que falta para poder abrir una, contando el tiempo desde la última respuesta
-export const waitOf = (levelCase) => Math.max(0, levelCase.nextIn - (Date.now() - user.free.at));
+export const waitOf = (levelCase) => Math.max(0, levelCase.nextIn - (Date.now() - user.at));
 export const readyCases = () => (user ? user.level.cases.filter((c) => c.level <= user.level.level && !waitOf(c)) : []);
 export function clock(ms) {
   const s = Math.ceil(ms / 1000);
@@ -213,11 +213,13 @@ export function itemCard(it, { i = 0, cls = '', owned = it.price !== undefined, 
 
 /* ---------- Selector de skins del inventario ---------- */
 // Devuelve { items, selected, total, reload }. allow(it, elegidas) limita qué se puede añadir.
+// max: Infinity quita el límite y añade un botón para elegirlas todas.
 export async function itemPicker(root, { max, allow = () => true, onChange }) {
   root.innerHTML = `
     <div class="picker-bar">
       <input class="input" type="search" placeholder="Buscar en tu inventario…" autocomplete="off">
       <span class="muted" data-info></span>
+      <button class="btn ghost small" data-all ${max === Infinity ? '' : 'hidden'}>Seleccionar todas</button>
       <button class="btn ghost small" data-clear>Quitar todas</button>
     </div>
     <div class="item-grid small" data-grid></div>`;
@@ -226,12 +228,13 @@ export async function itemPicker(root, { max, allow = () => true, onChange }) {
   let q = '';
   const limit = () => (typeof max === 'function' ? max(picker.selected) : max);
 
+  const matches = (it) => allow(it, picker.selected) && fullName(it).toLowerCase().includes(q);
   const draw = () => {
     const on = new Set(picker.selected);
-    const rows = picker.items.filter((it) => on.has(it)
-      || (allow(it, picker.selected) && fullName(it).toLowerCase().includes(q)));
-    $('[data-info]', root).textContent = `${on.size} / ${limit()} · ${euro(picker.total)}`;
-    grid.innerHTML = rows.slice(0, 300).map((it) => itemCard(it, { cls: `still clickable ${on.has(it) ? 'selected' : ''}` })).join('')
+    const rows = picker.items.filter((it) => on.has(it) || matches(it));
+    $('[data-info]', root).textContent = `${limit() === Infinity ? on.size : `${on.size} / ${limit()}`} · ${euro(picker.total)}`;
+    $('[data-all]', root).disabled = !picker.items.some((it) => !on.has(it) && matches(it));
+    grid.innerHTML = rows.slice(0, 300).map((it) => itemCard(it, { cls: `still clickable ${on.has(it) ? 'selected' : ''}` })).join('') + (rows.length > 300 ? `<p class="empty wide">Mostrando 300 de ${rows.length}</p>` : '')
       || `<p class="empty wide">${user ? 'No tienes skins que sirvan aquí. <a href="#/">Abre alguna caja →</a>' : '<a href="#/login">Inicia sesión</a> para usar tus skins.'}</p>`;
   };
   const change = () => { draw(); onChange?.(picker.selected); };
@@ -250,6 +253,12 @@ export async function itemPicker(root, { max, allow = () => true, onChange }) {
     change();
   });
   $('input', root).addEventListener('input', (e) => { q = e.target.value.trim().toLowerCase(); draw(); });
+  // Con una búsqueda escrita, solo añade las que coinciden
+  $('[data-all]', root).addEventListener('click', () => {
+    const on = new Set(picker.selected);
+    picker.selected = [...picker.selected, ...picker.items.filter((it) => !on.has(it) && matches(it))];
+    change();
+  });
   $('[data-clear]', root).addEventListener('click', () => picker.clear());
   await picker.reload();
   return picker;

@@ -21,7 +21,7 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 // Respeta X-Forwarded-* solo si viene de un proxy en la misma máquina o red privada
 app.set('trust proxy', 'loopback, uniquelocal');
-app.use(express.json());
+app.use(express.json({ limit: '1mb' })); // en el upgrader se puede apostar el inventario entero
 // maxAge 0: el navegador pregunta siempre si hay versión nueva (304 si no la hay)
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 
@@ -37,12 +37,13 @@ app.use('/api/roulette', require('./lib/games/roulette'));
 app.use('/api/crash', require('./lib/games/crash'));
 app.use('/api/jackpot', require('./lib/games/jackpot'));
 app.use('/api/gallina', require('./lib/games/gallina'));
+app.use('/api/plinko', require('./lib/games/plinko'));
 app.use('/api/hilo', require('./lib/games/hilo'));
 app.use('/api/battles', require('./lib/games/battles'));
 
 // Precio en euros; null si no hay precios de mercado suficientes para calcularlo
 function boxPrice(box) {
-  const cents = box.kind === 'level' ? 0 : boxCost(box);
+  const cents = box.kind === 'level' || box.kind === 'starter' ? 0 : boxCost(box);
   return cents == null ? null : economy.euros(cents);
 }
 function findBox(id) {
@@ -91,8 +92,8 @@ app.post('/api/cases/:id/open', action(async (req) => {
   await economy.ensureRoom(userId, count);
   let xp = 0;
   if (box.kind === 'starter') {
-    await economy.useFree(userId, count);
-    xp = levels.FREE_XP * count;
+    // Sin límite y sin experiencia, para que no sirva para subir de nivel
+    await economy.charge(userId, 0, { opened: count });
   } else if (box.kind === 'level' || req.body?.free === true) {
     if (box.kind === 'level') await levels.useLevelCases(userId, [box.level]);
     else await levels.useGifts(userId, box.id, count);

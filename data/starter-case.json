@@ -2,41 +2,5 @@
   "id": "starter",
   "name": "Caja inicial",
   "image": "~JKz2lu_XsnXwtmkJjSU91dh8bji61XxRCKg0MSz_nUDvPb-OPFvdKTFDzbAkbp16bY5Gn6wkx9ysj7Xntf9IC6WZgA-Sswnnj45WXo",
-  "odds": {
-    "consumer": 32,
-    "industrial": 22,
-    "milspec": 30,
-    "restricted": 14,
-    "classified": 2
-  },
-  "items": [
-    "skin-5dea0b69d286",
-    "skin-1f71b62e4990",
-    "skin-e12f5d57ddbd",
-    "skin-e56f49876bdd",
-    "skin-56894ba456f6",
-    "skin-8a48b06ac368",
-    "skin-cee47ac22903",
-    "skin-f57cd46a7078",
-    "skin-f4f7b9b303a2",
-    "skin-c096d50b4039",
-    "skin-5816114a2e7c",
-    "skin-85f1f4db456f",
-    "skin-806137e84f73",
-    "skin-279e913dd981",
-    "skin-37ac474a54e4",
-    "skin-3c54e05cbb62",
-    "skin-6aaf237dc6ae",
-    "skin-4c2aae5b0b8d",
-    "skin-8f997b65f837",
-    "skin-e027a11f0d46",
-    "skin-d2229d2ac419",
-    "skin-f2567cfebfb7",
-    "skin-520d7a1ce647",
-    "skin-9e44f13c59da",
-    "skin-337794166cad",
-    "skin-5e748c63e9a7",
-    "skin-eb2bf672505f",
-    "skin-9eb2feb216c5"
-  ]
+  "items": []
 }

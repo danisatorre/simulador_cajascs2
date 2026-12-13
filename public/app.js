@@ -11,6 +11,7 @@ import { roulette } from './games/roulette.js';
 import { crash } from './games/crash.js';
 import { jackpot } from './games/jackpot.js';
 import { battles, battle } from './games/battles.js';
+import { plinko } from './games/plinko.js';
 import { gallina } from './games/gallina.js';
 import { hilo } from './games/hilo.js';
 import { account, uploadAvatar, onAvatarPick } from './account.js';
@@ -53,7 +54,7 @@ async function home() {
     </div>
     <a class="starter" href="#/case/starter">
       <img src="${esc(list.find((c) => c.kind === 'starter').image)}" alt="">
-      <div><b>Caja inicial gratis</b><span id="starter-info"></span></div>
+      <div><b>Caja inicial gratis</b><span>Ábrela todas las veces que quieras, sin esperas. Casi siempre da céntimos, pero puede salir una skin de hasta 5 €.</span></div>
       <span class="btn primary small">Abrir gratis</span>
     </a>
     <div class="starter-games">
@@ -64,6 +65,10 @@ async function home() {
       <a class="starter" href="#/gallina">
         <div><b>La gallina</b><span>Esquiva cajas y granadas. Sin límite, pero difícil.</span></div>
         <span class="btn primary small">Jugar gratis</span>
+      </a>
+      <a class="starter" href="#/plinko">
+        <div><b>Plinko</b><span>Suelta bolas entre los clavos y multiplica tu apuesta hasta ×1000.</span></div>
+        <span class="btn primary small">Jugar</span>
       </a>
       <a class="starter" href="#/level">
         <div><b>Cajas de nivel</b><span id="level-info"></span></div>
@@ -76,9 +81,6 @@ async function home() {
     <div class="case-grid" id="grid"></div>`;
   $('#sort').value = filters.sort;
   onUser(() => {
-    $('#starter-info').textContent = user
-      ? `${user.free.available} de ${user.free.max} aperturas disponibles. Vende lo que salga y sigue abriendo.`
-      : 'Skins baratas para conseguir tu primer saldo. Hasta 10 aperturas seguidas.';
     const ready = readyCases().length + (user ? user.level.gifts.reduce((s, g) => s + g.available, 0) : 0);
     $('#level-info').textContent = ready ? `Tienes ${ready === 1 ? 'una lista' : `${ready} listas`} para abrir gratis.` : 'Gratis desde el nivel 5, y mejores cuanto más subes.';
   });
@@ -129,7 +131,7 @@ async function casePage(id) {
       ${boxImage(box)}
       <div>
         <h1>${esc(box.name)}</h1>
-        <p class="sub">${isFree ? 'Se recarga una apertura cada 3 minutos, hasta 10' : isLevel ? `Gratis cada 24 horas · Premio de hasta ${euro(box.maxPrize)}` : formatDate(box.date)} · ${box.items.length} ${unit}${box.rare.length ? ` · ${box.rare.length} ${rareName}` : ''}</p>
+        <p class="sub">${isFree ? `Gratis y sin límite · Premio de hasta ${euro(box.maxPrize)} · No da experiencia` : isLevel ? `Gratis cada 24 horas · Premio de hasta ${euro(box.maxPrize)}` : formatDate(box.date)} · ${box.items.length} ${unit}${box.rare.length ? ` · ${box.rare.length} ${rareName}` : ''}</p>
       </div>
     </section>
 
@@ -167,20 +169,12 @@ async function casePage(id) {
   const gifts = () => user?.level.gifts.find((g) => g.id === box.id)?.available || 0;
   let busy = false;
 
-  const freeLeft = () => {
-    const { available, max, nextIn, at } = user.free;
-    if (nextIn == null) return { available, wait: 0 };
-    // Entre respuestas del servidor se cuentan aquí las que se van recargando
-    const passed = Date.now() - at - nextIn;
-    const extra = passed < 0 ? 0 : 1 + Math.floor(passed / 180000);
-    return { available: Math.min(max, available + extra), wait: 180000 * extra - (passed) };
-  };
   const drawButton = () => {
     const n = howMany();
     giftBtn.hidden = !gifts();
     giftBtn.disabled = busy;
     giftBtn.textContent = `Abrir ${Math.min(n, gifts())} gratis · ${gifts() === 1 ? 'queda 1' : `quedan ${gifts()}`}`;
-    openBtn.disabled = busy || (!isFree && box.price == null);
+    openBtn.disabled = busy || box.price == null;
     if (!user) openBtn.textContent = 'Inicia sesión para abrir';
     else if (isLevel) {
       const mine = user.level.cases.find((c) => c.id === box.id);
@@ -188,12 +182,8 @@ async function casePage(id) {
       const wait = waitOf(mine);
       openBtn.textContent = locked ? `Se desbloquea en el nivel ${box.level}` : wait ? `Disponible en ${clock(wait)}` : 'Abrir gratis';
       openBtn.disabled = busy || locked || wait > 0;
-    } else if (isFree) {
-      const { available, wait } = freeLeft();
-      const s = Math.max(0, Math.ceil(wait / 1000));
-      openBtn.textContent = available >= n ? `Abrir ${n} gratis · quedan ${available}` : `Siguiente en ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · quedan ${available}`;
-      openBtn.disabled = busy || available < n;
-    } else openBtn.textContent = box.price == null ? 'No disponible: faltan precios' : `Abrir ${n > 1 ? n : ''} · ${euro(n * box.price)}`;
+    } else if (isFree) openBtn.textContent = `Abrir ${n > 1 ? `${n} ` : ''}gratis`;
+    else openBtn.textContent = box.price == null ? 'No disponible: faltan precios' : `Abrir ${n > 1 ? n : ''} · ${euro(n * box.price)}`;
   };
   const setCount = (n) => {
     if (!isLevel) { prefs.count = n; savePrefs(); }
@@ -206,7 +196,7 @@ async function casePage(id) {
   $('#sound').addEventListener('change', (e) => { prefs.sound = e.target.checked; savePrefs(); });
   setCount(isLevel ? 1 : prefs.count || 1);
   onUser(drawButton);
-  if (isFree || isLevel) every(1000, drawButton);
+  if (isLevel) every(1000, drawButton);
 
   const doOpen = async (free) => {
     if (busy) return;
@@ -424,7 +414,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, hilo, gallina, level, players, user: profile, collection, account };
+const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account };
 const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
 async function route() {
   leaveView();

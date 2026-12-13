@@ -44,14 +44,14 @@ export function level() {
     <p class="muted level-note">Al subir de nivel se ganan aperturas gratis de estas cajas. No caducan.</p>
     <div class="case-grid level-grid" id="gifts"></div>
     <h2>Cómo se gana experiencia</h2>
-    <p class="muted">100 XP por cada euro gastado en cajas y batallas o apostado en el upgrader, la ruleta y crash, ganes o pierdas. Cada apertura gratis da 10 XP. Las batallas cuentan cuando se juegan.</p>`;
+    <p class="muted">100 XP por cada euro gastado en cajas y batallas o apostado en el upgrader, la ruleta, crash y plinko, ganes o pierdas. Las cajas gratis no dan experiencia. Las batallas cuentan cuando se juegan.</p>`;
 
   let opening = false;
   let drawnGifts = '';
   const draw = () => {
     if (!user) return;
     const lv = user.level;
-    const wait = Math.max(0, lv.daily.nextIn - (Date.now() - user.free.at));
+    const wait = Math.max(0, lv.daily.nextIn - (Date.now() - user.at));
     $('#lv').textContent = lv.level;
     $('#lv-bar').style.width = `${lv.to ? ((lv.xp - lv.from) / (lv.to - lv.from)) * 100 : 100}%`;
     $('#lv-next').textContent = lv.to
