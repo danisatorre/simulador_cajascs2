@@ -10,6 +10,8 @@ const { refreshPrices, withPrice, pricesUpdatedAt } = require('./lib/prices');
 const { boxCost } = require('./lib/shop');
 const { action } = require('./lib/action');
 const economy = require('./lib/economy');
+const levels = require('./lib/levels');
+const { players, collection } = require('./lib/players');
 const contract = require('./lib/games/contract');
 
 const PORT = process.env.PORT || 3000;
@@ -23,6 +25,8 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 
 app.use('/api/auth', auth.router);
 app.get('/api/live/:topic', live.handler);
+app.use('/api/players', players);
+app.use('/api/collection', collection);
 app.use('/api/upgrader', require('./lib/games/upgrader'));
 app.use('/api/contract', contract.router);
 app.use('/api/roulette', require('./lib/games/roulette'));
@@ -81,6 +85,7 @@ app.post('/api/cases/:id/open', action(async (req) => {
   else await economy.charge(userId, cents * count, { opened: count, spent: true });
   const results = Array.from({ length: count }, () => roll(box));
   await economy.addItems(userId, results);
+  await levels.addXp(userId, box.kind === 'starter' ? levels.FREE_XP * count : cents * count);
   return { results: results.map(withPrice), price: economy.euros(cents) };
 }));
 
@@ -107,7 +112,11 @@ app.post('/api/inventory/sell', action(async (req) => {
   return { sold: chosen.length, total: economy.euros(cents) };
 }));
 
-// Pone a cero las estadísticas; el saldo y las skins no cambian
+// Saldo que dan los niveles
+app.post('/api/level/claim', action((req) => levels.claimLevels(req.user._id), { prices: false }));
+app.post('/api/level/daily', action((req) => levels.claimDaily(req.user._id), { prices: false }));
+
+// Pone a cero las estadísticas; el saldo, las skins y el nivel no cambian
 app.post('/api/stats/reset', action((req) => economy.resetStats(req.user._id), { prices: false }));
 
 // SPA: cualquier otra ruta devuelve index.html

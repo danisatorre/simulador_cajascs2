@@ -73,14 +73,15 @@ export async function getCase(id) {
 export const freshCase = (id) => { boxCache.delete(id); return getCase(id); };
 
 /* ---------- Cuenta ---------- */
-export let user = null; // { username, email, balance, stats, inventoryCount, free }
+export let user = null; // { username, email, balance, stats, inventoryCount, free, level }
 const userListeners = new Set();
 export function setUser(next) {
+  if (user && user.username === next?.username && next.level.level > user.level.level) toast(`¡Has subido al nivel ${next.level.level}!`, 'good');
   user = next && { ...next, free: { ...next.free, at: Date.now() } };
   $('#balance').hidden = !user;
   $('#inv-count').hidden = !user;
   $('#account').innerHTML = user
-    ? `<span class="account-name" title="${esc(user.email)}">${esc(user.username)}</span><button class="btn ghost small" id="logout">Salir</button>`
+    ? `<a class="pill" href="#/level" title="Nivel y recompensas">Nv. ${user.level.level}</a><span class="account-name" title="${esc(user.email)}">${esc(user.username)}</span><button class="btn ghost small" id="logout">Salir</button>`
     : '<a class="btn primary small" href="#/login">Iniciar sesión</a>';
   if (user) {
     $('#balance span').textContent = euro(user.balance);

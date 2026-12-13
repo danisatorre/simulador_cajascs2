@@ -17,11 +17,16 @@ npm start                 # http://localhost:4000 (PORT en .env)
 
 ## Características
 
-- 44 cajas, 91 colecciones de armas y 242 cápsulas de pegatinas. Probabilidades oficiales de Valve en las cajas
+- 44 cajas, 47 colecciones de armas y 242 cápsulas de pegatinas. Probabilidades oficiales de Valve en las cajas
   (79,92 % / 15,98 % / 3,2 % / 0,64 % / 0,26 %) y 10 % de StatTrak™. En colecciones y cápsulas cada grado es 5 veces más
   raro que el anterior. Float real dentro del rango de cada skin. Todos los sorteos se hacen en el servidor (`crypto`).
 - Cuentas de usuario con saldo ficticio, inventario (máximo 1500 objetos) y estadísticas en MongoDB.
 - Venta de skins a su precio actual de mercado.
+- **Niveles**: jugar da experiencia y cada nivel da saldo. El nivel nunca baja, aunque se pierda todo.
+- **Colección personal** pública (hasta 100 skins, que no se pueden vender ni apostar) con el nivel y el tamaño del
+  inventario de cada jugador.
+- Las colecciones que repiten el contenido de una caja no se ofrecen (`repeatsCase` en `lib/catalog.js`), pero se usan
+  en los contratos de mejora.
 - **Caja inicial** gratuita: hasta 10 aperturas acumuladas, una nueva cada 3 minutos.
 - Minijuegos: upgrader, contratos de mejora, crash, ruleta, bote y batallas de cajas.
 
@@ -42,6 +47,9 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
   de los premios no tiene precio conocido, la caja no se puede abrir.
 - Los contratos siguen las reglas del juego (10 skins del mismo grado, o 5 encubiertas por un cuchillo o guantes) y no
   tienen ningún coste añadido.
+- Niveles (`lib/levels.js`): 1 XP por céntimo gastado o apostado (el bote y los contratos no cuentan) y 10 por apertura
+  gratis. El nivel n se alcanza con 100·n² XP, hasta el 100. Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
+  sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel.
 - La caja inicial se edita en `data/starter-case.json`.
 
 Las rondas de crash y del bote viven en memoria. Si el servidor se reinicia con una a medias, al arrancar se devuelve a
@@ -91,6 +99,10 @@ Las rutas marcadas con 🔒 requieren sesión.
 | GET | `/api/auth/me` | Usuario actual o `null` |
 | GET 🔒 | `/api/inventory` | Inventario con precios actuales |
 | POST 🔒 | `/api/inventory/sell` | Vende. Body: `{ uids }` o `{ all: true }` |
+| POST 🔒 | `/api/level/claim`, `/api/level/daily` | Cobra las recompensas de nivel o la paga diaria |
+| GET | `/api/players` | Los 50 jugadores con más skins |
+| GET | `/api/players/:username` | Perfil público: nivel, tamaño del inventario y colección |
+| POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |
 | POST 🔒 | `/api/stats/reset` | Pone a cero las estadísticas (cajas abiertas y gastado) |
 | GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |
 | POST 🔒 | `/api/upgrader` | Body: `{ uids, target: { id, stattrak, wearShort }, offset: 0-1 }` |

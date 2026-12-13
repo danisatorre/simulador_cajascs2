@@ -11,6 +11,8 @@ import { roulette } from './games/roulette.js';
 import { crash } from './games/crash.js';
 import { jackpot } from './games/jackpot.js';
 import { battles, battle } from './games/battles.js';
+import { level } from './level.js';
+import { players, profile, collection } from './players.js';
 
 function formatDate(d) {
   if (!d) return 'Nueva';
@@ -234,6 +236,7 @@ async function inventory() {
     <div class="sell-bar" id="sell-bar" hidden>
       <span></span>
       <button class="btn ghost small" id="unselect">Quitar selección</button>
+      <button class="btn ghost" id="save">Guardar en mi colección</button>
       <button class="btn primary" id="sell">Vender</button>
     </div>`;
 
@@ -265,7 +268,7 @@ async function inventory() {
       ? rows.slice(0, 300).map((it, i) => itemCard(it, {
         i,
         cls: `clickable ${selected.has(it.uid) ? 'selected' : ''}`,
-        foot: it.price ? '<button class="btn ghost small" data-sell>Vender</button>' : '',
+        foot: `<div class="item-foot">${it.price ? '<button class="btn ghost small" data-sell>Vender</button>' : ''}<button class="btn ghost small" data-save title="Guardar en mi colección" aria-label="Guardar en mi colección">☆</button></div>`,
       })).join('') + (rows.length > 300 ? `<p class="empty wide">Mostrando 300 de ${rows.length}</p>` : '')
       : '<p class="empty wide">Aún no hay nada aquí. <a href="#/">Abre alguna caja →</a></p>';
     drawSelection();
@@ -280,6 +283,15 @@ async function inventory() {
     if ($('#inv')) draw();
   });
 
+  const save = (btn, uids) => run(btn, async () => {
+    setUser((await post('/api/collection/add', { uids })).account);
+    toast(uids.length === 1 ? 'Guardada en tu colección' : `${uids.length} skins guardadas en tu colección`, 'good');
+    items = items.filter((it) => !uids.includes(it.uid));
+    uids.forEach((uid) => selected.delete(uid));
+    if (!items.some((it) => it.rarity === rarity)) rarity = 'all';
+    if ($('#inv')) draw();
+  });
+
   $('#rf').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) { rarity = b.dataset.r; draw(); } });
   $('#isort').addEventListener('change', (e) => { sort = e.target.value; draw(); });
   $('#inv').addEventListener('click', (e) => {
@@ -287,18 +299,21 @@ async function inventory() {
     const { uid } = card.dataset;
     const btn = e.target.closest('[data-sell]');
     if (btn) { sell(btn, { uids: [uid] }); return; }
+    const star = e.target.closest('[data-save]');
+    if (star) { save(star, [uid]); return; }
     if (!items.find((it) => it.uid === uid).price) return;
     if (!selected.delete(uid)) selected.add(uid);
     card.classList.toggle('selected');
     drawSelection();
   });
   $('#unselect').addEventListener('click', () => { selected.clear(); draw(); });
+  $('#save').addEventListener('click', (e) => save(e.currentTarget, [...selected]));
   $('#sell').addEventListener('click', (e) => sell(e.currentTarget, { uids: [...selected] }));
   $('#sell-all').addEventListener('click', (e) => {
     if (confirm(`¿Vender todo tu inventario por ${euro(totalPrice(items))}?`)) sell(e.currentTarget, { all: true });
   });
   $('#reset-stats').addEventListener('click', (e) => {
-    if (!confirm('¿Reiniciar tus estadísticas? Las cajas abiertas y lo gastado volverán a cero y no se podrá deshacer. Tu saldo y tus skins no cambian.')) return;
+    if (!confirm('¿Reiniciar tus estadísticas? Las cajas abiertas y lo gastado volverán a cero y no se podrá deshacer. Tu saldo, tus skins y tu nivel no cambian.')) return;
     run(e.currentTarget, async () => {
       const res = await post('/api/stats/reset');
       setUser(res.account);
@@ -354,8 +369,8 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle };
-const navOf = { case: 'cases', battle: 'battles' };
+const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, level, players, user: profile, collection };
+const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
 async function route() {
   leaveView();
   closeModal();

@@ -423,6 +423,24 @@ button.slot:hover { border-color: var(--lose); }
 .toasts { position: fixed; z-index: 60; right: 18px; top: 76px; pointer-events: none; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .toast { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-weight: 500; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); animation: rise .3s var(--ease-out); }
 
+/* ---------- Nivel y jugadores ---------- */
+.account .pill { flex: none; background: color-mix(in srgb, var(--accent) 20%, var(--surface)); color: var(--accent); font-weight: 700; padding: 3px 9px; }
+.item-foot { display: flex; gap: 6px; margin-top: auto; }
+.item-foot [data-sell] { flex: 1; }
+.item-foot [data-save] { margin-left: auto; padding-inline: 11px; }
+.level-progress { margin-bottom: 12px; }
+.level-bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin-bottom: 10px; }
+.level-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .5s var(--ease-out); }
+.level-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.level-cards .panel { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.level-cards h2 { margin: 0; }
+.level-cards .btn { margin-top: auto; }
+.level-amount { font-size: 28px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.player-list { display: flex; flex-direction: column; gap: 8px; }
+.player-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); transition: background .2s; }
+.player-row:hover { background: var(--surface-2); }
+.player-row > :last-child { margin-left: auto; text-align: right; }
+
 @media (max-width: 900px) {
   .columns, .columns.crash { grid-template-columns: minmax(0, 1fr); }
   .sticky { position: static; max-height: none; }
@@ -437,6 +455,9 @@ button.slot:hover { border-color: var(--lose); }
 @media (max-width: 720px) {
   .topbar { gap: 14px; padding: 12px 16px; flex-wrap: wrap; }
   .nav { order: 3; width: 100%; }
+  .brand span:last-child { display: none; }
+  .account { gap: 10px; }
+  .account-name { max-width: 80px; }
   .modal-actions { flex-wrap: wrap; }
   .container { padding: 24px 16px 48px; }
   h1 { font-size: 26px; }

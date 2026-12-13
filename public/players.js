@@ -1,0 +1,71 @@
+// Perfil público de cada jugador, con su colección personal, y lista de jugadores
+import { $, app, esc, euro, api, post, user, setUser, goLogin, load, toast, run, itemCard } from './core.js';
+
+const count = (n) => n.toLocaleString('es-ES');
+const link = (name) => `#/user/${encodeURIComponent(name)}`;
+
+export async function players() {
+  app.innerHTML = '<p class="empty">Cargando jugadores…</p>';
+  const rows = await load(api('/api/players'));
+  app.innerHTML = `
+    <div class="page-head"><div><h1>Jugadores</h1><p>Los inventarios más grandes.</p></div></div>
+    <div class="player-list">${rows.map((p, i) => `
+      <a class="player-row" href="${link(p.username)}">
+        <span class="muted">${i + 1}</span>
+        <b>${esc(p.username)}</b>
+        <span class="pill">Nv. ${p.level}</span>
+        <span class="muted">${count(p.count)} skins · ${count(p.saved)} en su colección</span>
+      </a>`).join('') || '<p class="empty">Todavía no hay nadie con skins.</p>'}</div>`;
+}
+
+export async function profile(username) {
+  app.innerHTML = '<p class="empty">Cargando colección…</p>';
+  const data = await load(api(`/api/players/${encodeURIComponent(username)}`));
+  const mine = user?.username === data.username;
+  let items = data.collection;
+  app.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>${mine ? 'Mi colección' : esc(data.username)}</h1>
+        <p>${mine ? 'Todo el mundo puede verla. Las skins guardadas aquí no se pueden vender ni apostar.' : 'Colección personal'}</p>
+      </div>
+      <div class="toolbar">
+        ${mine ? '<button class="btn ghost" id="share">Copiar enlace</button>' : ''}
+        <a class="btn ghost" href="#/players">Ver jugadores</a>
+      </div>
+    </div>
+    <div class="inv-stats" id="stats"></div>
+    <div class="item-grid" id="collection"></div>`;
+
+  const draw = () => {
+    $('#stats').innerHTML = [
+      [data.level, 'Nivel'],
+      [count(data.inventory.count), 'Skins en total'],
+      [euro(data.inventory.value), 'Valor del inventario'],
+      [`${items.length} / ${data.maxSaved}`, 'En la colección'],
+    ].map(([v, l]) => `<div class="stat-card"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+    $('#collection').innerHTML = items.map((it, i) => itemCard(it, {
+      i, foot: mine ? '<button class="btn ghost small" data-remove>Quitar</button>' : '',
+    })).join('') || `<p class="empty wide">${mine ? 'Aún no has guardado ninguna skin. <a href="#/inventory">Elige alguna de tu inventario →</a>' : 'Aún no ha guardado ninguna skin.'}</p>`;
+  };
+  $('#collection').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-remove]'); if (!btn) return;
+    const { uid } = btn.closest('[data-uid]').dataset;
+    run(btn, async () => {
+      setUser((await post('/api/collection/remove', { uid })).account);
+      toast('Ha vuelto a tu inventario', 'good');
+      items = items.filter((it) => it.uid !== uid);
+      if ($('#collection')) draw();
+    });
+  });
+  $('#share')?.addEventListener('click', async () => {
+    const url = new URL(link(data.username), location.href).href;
+    try { await navigator.clipboard.writeText(url); toast('Enlace copiado', 'good'); } catch { toast(url); }
+  });
+  draw();
+}
+
+export function collection() {
+  if (!user) { goLogin(); return undefined; }
+  return profile(user.username);
+}
