@@ -2,6 +2,7 @@
 import { $, app, esc, euro, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar } from './core.js';
 
 const count = (n) => n.toLocaleString('es-ES');
+const PAGE = 300; // skins de la colección que se dibujan de una vez
 const link = (id) => `#/user/${id}`;
 
 export async function players() {
@@ -24,6 +25,7 @@ export async function profile(id) {
   const data = await load(api(`/api/players/${encodeURIComponent(id)}`));
   const mine = user?.id === data.id;
   let items = data.collection;
+  let shown = PAGE;
   app.innerHTML = `
     <div class="page-head">
       <div class="profile-head">
@@ -46,13 +48,16 @@ export async function profile(id) {
       [data.level, 'Nivel'],
       [count(data.inventory.count), 'Skins en total'],
       [euro(data.inventory.value), 'Valor del inventario'],
-      [`${items.length} / ${data.maxSaved}`, 'En la colección'],
+      [count(items.length), 'En la colección'],
     ].map(([v, l]) => `<div class="stat-card"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
-    $('#collection').innerHTML = items.map((it, i) => itemCard(it, {
+    const left = items.length - shown;
+    $('#collection').innerHTML = items.slice(0, shown).map((it, i) => itemCard(it, {
       i, foot: mine ? '<button class="btn ghost small" data-remove>Quitar</button>' : '',
     })).join('') || `<p class="empty wide">${mine ? 'Aún no has guardado ninguna skin. <a href="#/inventory">Elige alguna de tu inventario →</a>' : 'Aún no ha guardado ninguna skin.'}</p>`;
+    if (left > 0) $('#collection').insertAdjacentHTML('beforeend', `<button class="btn ghost wide" data-more>Mostrar más · quedan ${count(left)}</button>`);
   };
   $('#collection').addEventListener('click', (e) => {
+    if (e.target.closest('[data-more]')) { shown += PAGE; draw(); return; }
     const btn = e.target.closest('[data-remove]'); if (!btn) return;
     const { uid } = btn.closest('[data-uid]').dataset;
     run(btn, async () => {

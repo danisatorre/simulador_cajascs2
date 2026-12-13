@@ -77,14 +77,20 @@ export async function gallina() {
     <div class="gallina" id="board">
       <canvas id="canvas"></canvas>
       <div class="gallina-text" id="text" role="status"></div>
+      <button type="button" class="btn ghost small gallina-expand" id="expand"></button>
     </div>
     <p class="center muted">Toca la pantalla, haz clic o pulsa espacio para volar.</p>`;
   const board = $('#board');
   const canvas = $('#canvas');
   const ctx = canvas.getContext('2d');
-  const scale = Math.min(2, window.devicePixelRatio || 1);
-  canvas.width = WIDTH * scale; canvas.height = HEIGHT * scale;
-  ctx.scale(scale, scale);
+  // Se dibuja a la resolución con la que se ve, para que ampliado no salga borroso
+  const resize = () => {
+    if (!canvas.clientWidth) return;
+    const scale = (canvas.clientWidth * Math.min(2, window.devicePixelRatio || 1)) / WIDTH;
+    canvas.width = Math.round(WIDTH * scale); canvas.height = Math.round(HEIGHT * scale);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    drawScene(ctx, game, performance.now() / 1000);
+  };
 
   // phase: ready → playing → over (enviando o esperando a que se pida otra)
   let phase, game, flaps, pending, last, acc;
@@ -148,16 +154,30 @@ export async function gallina() {
     }
     drawScene(ctx, game, now / 1000);
   };
+  // Ampliado, el tablero tapa toda la web
+  const expand = (on) => {
+    board.classList.toggle('expanded', on);
+    document.documentElement.classList.toggle('no-scroll', on);
+    $('#expand').textContent = on ? '✕ Reducir' : '⛶ Ampliar';
+    $('#expand').title = on ? 'Reducir (Esc)' : 'Ampliar a toda la pantalla';
+    $('#expand').blur(); // si no, el espacio pulsaría el botón en vez de volar
+  };
   const onKey = (e) => {
+    if (e.code === 'Escape' && board.classList.contains('expanded')) { expand(false); return; }
     if (e.code !== 'Space' && e.code !== 'ArrowUp') return;
     if (e.target.closest?.('a, button, input')) return;
     e.preventDefault();
     if (!e.repeat) press();
   };
+  $('#expand').addEventListener('pointerdown', (e) => e.stopPropagation()); // no cuenta como aleteo
+  $('#expand').addEventListener('click', () => expand(!board.classList.contains('expanded')));
   board.addEventListener('pointerdown', (e) => { e.preventDefault(); document.activeElement?.blur(); press(); });
   document.addEventListener('keydown', onKey);
   ready();
+  expand(false);
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
   document.activeElement?.blur(); // si no, el espacio pulsaría el enlace del menú
   let raf = requestAnimationFrame(frame);
-  onLeave(() => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); });
+  onLeave(() => { cancelAnimationFrame(raf); observer.disconnect(); expand(false); document.removeEventListener('keydown', onKey); });
 }

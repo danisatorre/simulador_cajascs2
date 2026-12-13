@@ -29,7 +29,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
   a la vez o en una batalla.
 - **Cajas de regalo** al subir de nivel: Kilowatt cada 5, Dreams & Nightmares cada 10, CS:GO Weapon Case 3 cada 50 y
   Operation Bravo cada 100.
-- **Colección personal** pública (hasta 100 skins, que no se pueden vender ni apostar) con el nivel y el tamaño del
+- **Colección personal** pública (sin límite de skins, que no se pueden vender ni apostar) con el nivel y el tamaño del
   inventario de cada jugador.
 - Las colecciones que repiten el contenido de una caja no se ofrecen (`repeatsCase` en `lib/catalog.js`), pero se usan
   en los contratos de mejora.
@@ -38,6 +38,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta, bote y batallas de cajas (contra
   usuarios o bots, con las cajas que se quiera).
 - **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
+  Se puede ampliar para que ocupe toda la web.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
 
 ## Economía

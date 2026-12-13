@@ -460,6 +460,14 @@ button.slot:hover { border-color: var(--lose); }
 }
 .gallina-text:not(:empty) { background: rgba(14, 15, 18, .5); }
 .gallina-text b { font-size: clamp(26px, 6vw, 40px); }
+.gallina-expand { position: absolute; top: 12px; right: 12px; opacity: .8; }
+.gallina-expand:hover { opacity: 1; }
+.gallina.expanded {
+  position: fixed; inset: 0; z-index: 40; max-width: none; margin: 0; border: 0; border-radius: 0;
+  display: grid; place-items: center; background: var(--bg);
+}
+.gallina.expanded canvas { width: min(100vw, 100vh * 1.2); width: min(100vw, 100dvh * 1.2); }
+.no-scroll { overflow: hidden; }
 
 /* ---------- ¿Más cara o más barata? ---------- */
 .hilo { display: grid; grid-template-columns: minmax(0, 300px) minmax(190px, 240px) minmax(0, 300px); gap: 28px; justify-content: center; align-items: center; }
