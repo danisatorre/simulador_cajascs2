@@ -2,7 +2,7 @@ import {
   $, app, esc, euro, api, post, load, live, getCase, user, setUser, refreshUser, run, itemCard, sleep, totalPrice,
   revealSound, loseSound, toast, bestOf, boxImage, readyCases,
 } from '../core.js';
-import { idleReels, spinReel } from '../reel.js';
+import { TOKEN, idleReels, spinReel } from '../reel.js';
 
 const ROUND = 4200; // ms por ronda: giro y pausa
 const PAUSE = 800;
@@ -11,6 +11,8 @@ const MIN_SPIN_ROUND = 900; // más cortas que esto, se enseñan sin girar
 const SHOWN = 60; // skins que se dibujan por jugador
 const ADD = [1, 5, 10, 50, 100];
 
+// Mientras faltan jugadores puede haber huecos entre medias
+const playerAt = (b, slot) => b.players[b.slots.indexOf(slot)];
 const seatsText = (b) => `${b.players.length}/${b.seats}`;
 // Junta las cajas repetidas: [{ ...caja, times }]
 function group(boxes) {
@@ -26,6 +28,16 @@ const counted = (b) => `${boxImage(b)}${b.times > 1 ? `<em>×${b.times}</em>` : 
 const boxesStrip = (boxes) => `<div class="box-strip">${group(boxes).map((b) => `<span class="box-count" data-box="${esc(b.id)}">${counted(b)}</span>`).join('')}</div>`;
 const countOf = (boxes) => boxes.reduce((s, b) => s + (b.times || 1), 0);
 const cost = (n) => (n ? euro(n) : 'Gratis');
+const TOKEN_PRICE = 13; // décimas: con token cuesta ×1,3
+const TEAMS = [0, 1];
+const teamOf = (slot) => Math.floor(slot / 2);
+const sumOf = (list) => list.reduce((s, n) => s + n, 0);
+const tags = (b) => [b.teams && '2 vs 2', b.low && 'Gana quien menos saca', b.token && 'Token dorado'].filter(Boolean)
+  .map((t) => `<span class="pill">${t}</span>`).join('');
+const names = (b) => (b.teams
+  ? TEAMS.map((t) => b.players.filter((_, i) => teamOf(b.slots[i]) === t).map(esc).join(' y ') || '…').join(' vs ')
+  : b.players.map(esc).join(' · '));
+const card = (it) => itemCard(it, { cls: 'still', foot: it.token ? `<div class="token-note"><img src="${esc(TOKEN.image)}" alt="">Con token</div>` : '' });
 
 /* ---------- Lista y creación ---------- */
 // from "nivel": empieza con todas las cajas de nivel listas ya elegidas
@@ -33,7 +45,7 @@ export async function battles(from) {
   app.innerHTML = `
     <div class="page-head"><div>
       <h1>Batallas</h1>
-      <p>Todos abren las mismas cajas. Quien saque más valor se queda con las skins de todos.</p>
+      <p>Todos abren las mismas cajas. Quien saque más valor, o menos si así se elige, se queda con las skins de todos.</p>
     </div></div>
     <div class="columns">
       <section>
@@ -42,8 +54,10 @@ export async function battles(from) {
       </section>
       <section class="panel sticky">
         <h2>Crear batalla</h2>
-        <div class="seg" id="seats">${[2, 3, 4].map((n) => `<button data-n="${n}" class="${n === 2 ? 'active' : ''}">${n} jugadores</button>`).join('')}</div>
+        <div class="seg" id="seats">${[2, 3, 4].map((n) => `<button data-n="${n}" class="${n === 2 ? 'active' : ''}">${n} jugadores</button>`).join('')}<button data-n="4" data-teams="1">2 vs 2</button></div>
         <div class="seg" id="rivals"><button data-bots="" class="active">Contra usuarios</button><button data-bots="1">Contra bots</button></div>
+        <div class="seg" id="goal-mode"><button data-low="" class="active">Gana quien más saca</button><button data-low="1">Gana quien menos saca</button></div>
+        <label class="toggle battle-token"><input type="checkbox" id="token"><img src="${esc(TOKEN.image)}" alt=""><span><b>Token dorado · precio ×1,3</b><small id="token-info"></small></span></label>
         <div class="box-strip editable" id="chosen"></div>
         <button class="btn ghost small wide" id="add-level" hidden></button>
         <button class="btn primary big wide" id="create" disabled>Crear batalla</button>
@@ -56,7 +70,7 @@ export async function battles(from) {
   const row = (b) => `
     <a class="battle-row" href="#/battle/${b.id}">
       ${boxesStrip(b.boxes)}
-      <div><b>${cost(b.cost)}</b><small class="muted">${countOf(b.boxes) === 1 ? '1 caja' : `${countOf(b.boxes)} cajas`} · ${b.players.map(esc).join(' · ')}</small></div>
+      <div><b>${cost(b.cost)}</b><small class="muted">${countOf(b.boxes) === 1 ? '1 caja' : `${countOf(b.boxes)} cajas`} · ${names(b)}</small>${tags(b)}</div>
       <span class="pill">${b.status === 'waiting' ? seatsText(b) : 'Ver'}</span>
     </a>`;
   live('battles', ({ waiting, done }) => {
@@ -71,8 +85,19 @@ export async function battles(from) {
   let seats = 2;
   let add = 1;
   let bots = false;
+  let teams = false;
+  let low = false;
+  let token = false;
+  // Solo puede salir en cajas de pago con cuchillos o guantes
+  const tokenFits = () => chosen.some((b) => b.price && b.rareLabel);
   const drawChosen = () => {
-    const total = chosen.reduce((s, b) => s + b.price, 0);
+    const fits = tokenFits();
+    $('#token').disabled = !fits;
+    $('#token').checked = token && fits;
+    $('#token-info').textContent = fits || !chosen.length
+      ? 'Sale tanto como los cuchillos y guantes, y se cambia por uno de ellos.' : 'Añade alguna caja de pago con cuchillos o guantes.';
+    const cents = Math.round(chosen.reduce((s, b) => s + b.price, 0) * 100);
+    const total = (token && fits ? Math.ceil((cents * TOKEN_PRICE) / 10) : cents) / 100;
     $('#chosen').innerHTML = group(chosen).map((b) => `<button data-box="${esc(b.id)}" class="box-count" aria-label="Quitar ${esc(b.name)}">${counted(b)}</button>`).join('') || '<p class="muted">Añade las cajas que quieras.</p>';
     $('#create').disabled = !chosen.length;
     $('#create').textContent = chosen.length ? `Crear batalla · ${chosen.length === 1 ? '1 caja' : `${chosen.length} cajas`} · ${cost(total)}` : 'Crear batalla';
@@ -88,6 +113,7 @@ export async function battles(from) {
   $('#seats').addEventListener('click', (e) => {
     const b = e.target.closest('[data-n]'); if (!b) return;
     seats = +b.dataset.n;
+    teams = Boolean(b.dataset.teams);
     document.querySelectorAll('#seats button').forEach((x) => x.classList.toggle('active', x === b));
   });
   $('#add').addEventListener('click', (e) => {
@@ -112,6 +138,12 @@ export async function battles(from) {
     bots = Boolean(b.dataset.bots);
     document.querySelectorAll('#rivals button').forEach((x) => x.classList.toggle('active', x === b));
   });
+  $('#goal-mode').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-low]'); if (!b) return;
+    low = Boolean(b.dataset.low);
+    document.querySelectorAll('#goal-mode button').forEach((x) => x.classList.toggle('active', x === b));
+  });
+  $('#token').addEventListener('change', (e) => { token = e.target.checked; drawChosen(); });
   $('#chosen').addEventListener('click', (e) => {
     const b = e.target.closest('[data-box]'); if (!b) return;
     // Quita tantas como se añaden de una vez
@@ -123,7 +155,9 @@ export async function battles(from) {
     drawChosen();
   });
   $('#create').addEventListener('click', (e) => run(e.currentTarget, async () => {
-    const { id, account } = await post('/api/battles', { boxes: group(chosen).flatMap((b) => Array(b.times).fill(b.id)), seats, bots });
+    const { id, account } = await post('/api/battles', {
+      boxes: group(chosen).flatMap((b) => Array(b.times).fill(b.id)), seats, bots, teams, low, token: token && tokenFits(),
+    });
     // Contra bots ya está jugada: el número de skins delataría quién gana
     setUser({ ...account, inventoryCount: user.inventoryCount });
     location.hash = `#/battle/${id}`;
@@ -136,32 +170,37 @@ export async function battles(from) {
 export async function battle(id) {
   app.innerHTML = '<p class="empty">Cargando batalla…</p>';
   let playing = false;
+  let linkShown = false;
 
   const layout = (b) => {
     app.innerHTML = `
       <a href="#/battles" class="back">← Todas las batallas</a>
       <div class="page-head">
-        <div><h1>${b.cost ? `Batalla de ${euro(b.cost)}` : 'Batalla gratis'}</h1><p id="status"></p></div>
-        <div id="actions"></div>
+        <div><h1>${b.cost ? `Batalla de ${euro(b.cost)}` : 'Batalla gratis'}</h1><p id="status"></p><div class="battle-tags">${tags(b)}</div></div>
+        <div id="actions" class="toolbar"></div>
       </div>
+      <div class="panel invite" id="invite" hidden></div>
       ${boxesStrip(b.boxes)}
+      ${b.teams ? `<div class="battle-teams">${TEAMS.map((t) => `<section class="panel" data-team-col="${t}"><b>Equipo ${t + 1}</b><span data-team-total>${euro(0)}</span></section>`).join('<i>vs</i>')}</div>` : ''}
       <div class="battle-cols" style="--n:${b.seats}">${Array.from({ length: b.seats }, (_, i) => `
         <section class="panel" data-col="${i}">
-          <header><b>${b.players[i] ? esc(b.players[i]) : '<span class="muted">Esperando…</span>'}</b><span data-total>${euro(0)}</span></header>
+          <header><b>${playerAt(b, i) ? esc(playerAt(b, i)) : '<span class="muted">Esperando…</span>'}</b><span data-total>${euro(0)}</span></header>
           <div class="reels multi"><div class="reel"></div></div>
           <div class="item-grid small" data-items></div>
         </section>`).join('')}</div>`;
   };
   const columns = () => [...document.querySelectorAll('[data-col]')];
   // Añade las rondas de from a to (sin incluirla); totals lleva la suma de cada jugador
-  const addRounds = (b, from, to, totals) => columns().forEach((col, i) => {
+  const addRounds = (b, from, to, totals) => { columns().forEach((col, i) => {
     const won = b.rounds.slice(from, to).map((r) => r[i]);
     totals[i] += totalPrice(won);
     const list = $('[data-items]', col);
-    list.insertAdjacentHTML('afterbegin', won.slice(-SHOWN).reverse().map((it) => itemCard(it, { cls: 'still' })).join(''));
+    list.insertAdjacentHTML('afterbegin', won.slice(-SHOWN).reverse().map(card).join(''));
     while (list.children.length > SHOWN) list.lastElementChild.remove();
     $('[data-total]', col).textContent = euro(totals[i]);
   });
+  document.querySelectorAll('[data-team-total]').forEach((el, t) => { el.textContent = euro(totals[2 * t] + totals[2 * t + 1]); });
+  };
   const markBox = (id) => document.querySelectorAll('.box-strip [data-box]').forEach((el) => $('img', el).classList.toggle('active', el.dataset.box === id));
 
   const play = async (b) => {
@@ -172,7 +211,7 @@ export async function battle(id) {
     const round = Math.min(ROUND, LONGEST / count);
     const spins = round >= MIN_SPIN_ROUND;
     const pause = Math.min(PAUSE, round * 0.2);
-    const boxes = new Map(await load(Promise.all(group(b.boxes).map(async ({ id: boxId }) => [boxId, await getCase(boxId)]))));
+    const boxes = new Map(await load(Promise.all(group(b.boxes).map(async ({ id: boxId }) => [boxId, { ...await getCase(boxId), token: b.token }]))));
     const inTime = b.elapsed < count * round;
     const totals = b.players.map(() => 0);
     let skip = false;
@@ -205,17 +244,21 @@ export async function battle(id) {
       // No caben todas: al acabar se dejan las más valiosas
       columns().forEach((col, i) => {
         const best = b.rounds.map((x) => x[i]).sort((x, y) => (y.price ?? 0) - (x.price ?? 0)).slice(0, SHOWN);
-        $('[data-items]', col).innerHTML = `${best.map((it) => itemCard(it, { cls: 'still' })).join('')}<p class="muted wide center">Las ${SHOWN} más valiosas de ${count}</p>`;
+        $('[data-items]', col).innerHTML = `${best.map(card).join('')}<p class="muted wide center">Las ${SHOWN} más valiosas de ${count}</p>`;
       });
     }
     columns().forEach((col, i) => {
       $('.reels', col).hidden = true;
-      col.classList.add(i === b.winner ? 'winner' : 'loser');
+      col.classList.add(b.winners.includes(i) ? 'winner' : 'loser');
     });
-    const prize = b.totals.reduce((s, t) => s + t, 0);
-    $('#status').textContent = `${b.players[b.winner]} gana ${euro(prize)} en skins`;
+    document.querySelectorAll('[data-team-col]').forEach((el, t) => el.classList.add(teamOf(b.winners[0]) === t ? 'winner' : 'loser'));
+    const prizes = b.prizes || [sumOf(b.totals)];
+    $('#status').textContent = b.teams
+      ? `Gana el equipo ${teamOf(b.winners[0]) + 1}: ${b.winners.map((w, i) => `${b.players[w]} se lleva ${euro(prizes[i])}`).join(' y ')} en skins`
+      : `${b.players[b.winners[0]]} gana ${euro(prizes[0])} en skins`;
     if (inTime && user && b.playerIds.includes(user.id)) {
-      if (b.playerIds[b.winner] === user.id) { revealSound(bestOf(b.rounds.flat()).rarity); toast(`¡Ganas la batalla! ${euro(prize)} en skins`, 'good'); } else loseSound();
+      const mine = b.winners.findIndex((w) => b.playerIds[w] === user.id);
+      if (mine >= 0) { revealSound(bestOf(b.rounds.flat()).rarity); toast(`¡Ganas la batalla! ${euro(prizes[mine])} en skins`, 'good'); } else loseSound();
       refreshUser().catch(() => {});
     }
   };
@@ -225,13 +268,27 @@ export async function battle(id) {
     const missing = b.seats - b.players.length;
     $('#status').textContent = `Esperando a ${missing === 1 ? 'un jugador' : `${missing} jugadores`}. Si no se llena en 30 minutos se devuelve lo que ha puesto cada uno.${b.boxes.some((x) => x.level) ? ' Para unirse hay que tener listas las mismas cajas de nivel.' : ''}`;
     $('#actions').innerHTML = joined
-      ? `<button class="btn ghost" data-act="leave">${b.playerIds[0] === user.id ? 'Cancelar batalla' : 'Salir'}</button>`
-      : `<button class="btn primary big" data-act="join">Unirse · ${cost(b.cost)}</button>`;
-    $('[data-act]').addEventListener('click', (e) => run(e.currentTarget, async () => {
-      const { account } = await post(`/api/battles/${id}/${e.target.dataset.act}`);
+      ? `<button class="btn primary" id="link">Invitar con un enlace</button><button class="btn ghost" data-act="leave">${b.playerIds[0] === user.id ? 'Cancelar batalla' : 'Salir'}</button>`
+      : b.teams
+        ? TEAMS.filter((t) => b.slots.filter((s) => teamOf(s) === t).length < 2).map((t) => `<button class="btn primary big" data-act="join" data-team="${t}">Unirse al equipo ${t + 1} · ${cost(b.cost)}</button>`).join('')
+        : `<button class="btn primary big" data-act="join">Unirse · ${cost(b.cost)}</button>`;
+    const showLink = () => {
+      $('#invite').hidden = false;
+      $('#invite').innerHTML = `<label class="field">Quien abra este enlace podrá unirse a la batalla<input class="input" readonly value="${esc(b.invite)}"></label>`;
+      $('#invite input').addEventListener('focus', (e) => e.target.select());
+    };
+    if (linkShown && joined) showLink();
+    $('#link')?.addEventListener('click', async () => {
+      linkShown = true;
+      showLink();
+      try { await navigator.clipboard.writeText(b.invite); toast('Enlace copiado', 'good'); } catch { $('#invite input')?.focus(); }
+    });
+    document.querySelectorAll('[data-act]').forEach((btn) => btn.addEventListener('click', () => run(btn, async () => {
+      const { act, team } = btn.dataset;
+      const { account } = await post(`/api/battles/${id}/${act}`, team ? { team: Number(team) } : {});
       // El número de skins delataría quién gana antes de que acabe la animación
       setUser({ ...account, inventoryCount: user.inventoryCount });
-    }));
+    })));
     const box = await load(getCase(b.boxes[0].id));
     columns().forEach((col) => idleReels($('.reels', col), box, 1));
     columns().forEach((col) => $('.reels', col).classList.add('multi'));

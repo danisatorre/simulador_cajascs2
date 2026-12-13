@@ -1,10 +1,21 @@
 // Ruleta horizontal de apertura de cajas
-import { RARITY, esc, randItem, tick } from './core.js';
+import { RARITY, esc, randItem, sleep, tick } from './core.js';
 
 const REEL_LEN = 64;
 const WIN_INDEX = 56;
 
+// Token de las batallas: se cambia por un objeto especial raro
+export const TOKEN = {
+  rarity: 'gold',
+  token: true,
+  name: 'Token dorado',
+  image: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#8a6212"/><circle cx="50" cy="50" r="42" fill="#e4ae39"/><circle cx="50" cy="50" r="33" fill="none" stroke="#8a6212" stroke-width="3" stroke-dasharray="5 4"/><path d="M50 25l7.6 16.2 17.4 2.3-12.8 12.2 3.3 17.6L50 64.7l-15.5 8.6 3.3-17.6L25 43.5l17.4-2.3z" fill="#fff6dc" stroke="#8a6212" stroke-width="2"/></svg>')}`,
+};
+
+// box.token: en esa batalla pueden salir tokens, tanto como los dorados
 function fillerItem(box) {
+  const gold = box.token && box.odds.find((o) => o.rarity === 'gold');
+  if (gold && Math.random() * 100 < gold.chance) return TOKEN;
   // Relleno con las mismas probabilidades que el sorteo real
   let r = Math.random() * 100;
   for (const o of box.odds) {
@@ -16,7 +27,7 @@ function fillerItem(box) {
 function reelItemHTML(it, box) {
   const color = RARITY[it.rarity].color;
   // Los especiales raros salen tapados hasta que la ruleta para
-  const [img, name] = it.rarity === 'gold' ? [box.rareImage || box.image, '★ Objeto raro'] : [it.image, it.name];
+  const [img, name] = it.rarity === 'gold' && !it.token && !it.shown ? [box.rareImage || box.image, '★ Objeto raro'] : [it.image, it.name];
   return `<div class="reel-item" style="--c:${color}"><img src="${esc(img)}" alt=""><span>${esc(name)}</span></div>`;
 }
 
@@ -30,7 +41,17 @@ export function idleReels(container, box, n) {
   });
 }
 
+// Si ha salido un token, primero para en él y después gira solo entre dorados
 export async function spinReel(reel, box, winner, duration, withTicks) {
+  if (winner.token) {
+    await spinOnce(reel, box, TOKEN, duration * 0.5, withTicks);
+    await sleep(duration * 0.1);
+    if (!reel.isConnected) return;
+    const golds = { ...box, token: false, odds: [], items: box.rare.map((it) => ({ ...it, shown: true })) };
+    await spinOnce(reel, golds, { ...winner, token: false, shown: true }, duration * 0.4, withTicks);
+  } else await spinOnce(reel, box, winner, duration, withTicks);
+}
+async function spinOnce(reel, box, winner, duration, withTicks) {
   const items = Array.from({ length: REEL_LEN }, (_, i) => (i === WIN_INDEX ? winner : fillerItem(box)));
   reel.classList.remove('done');
   reel.innerHTML = `<div class="strip">${items.map((it) => reelItemHTML(it, box)).join('')}</div>`;

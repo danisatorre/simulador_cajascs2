@@ -427,6 +427,25 @@ button.slot:hover { border-color: var(--lose); }
 .battle-cols .winner { box-shadow: 0 0 0 2px var(--win); }
 .battle-cols .loser { opacity: .55; }
 
+#rivals, #goal-mode { margin-top: 8px; }
+#seats, #goal-mode { flex-wrap: wrap; }
+#seats button, #goal-mode button { white-space: nowrap; }
+.battle-token { display: flex; margin-top: 14px; }
+.battle-token input { flex: none; }
+.battle-token img { width: 34px; height: 34px; }
+.battle-token b { display: block; color: var(--text); }
+.toggle:has(input:disabled) { opacity: .6; cursor: default; }
+.token-note { position: relative; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--gold); }
+.item .token-note img { width: 18px; aspect-ratio: 1; filter: none; }
+.battle-row .pill { display: inline-block; margin-left: 4px; white-space: nowrap; }
+.battle-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.battle-teams { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; margin-top: 20px; }
+.battle-teams .panel { display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px; font-variant-numeric: tabular-nums; transition: opacity .4s, box-shadow .4s; }
+.battle-teams i { color: var(--muted); font-style: normal; font-weight: 600; }
+.battle-teams .winner { box-shadow: 0 0 0 2px var(--win); }
+.battle-teams .loser { opacity: .55; }
+.invite { margin-bottom: 20px; }
+
 .toasts { position: fixed; z-index: 60; right: 18px; top: 76px; pointer-events: none; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .toast { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; font-weight: 500; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); animation: rise .3s var(--ease-out); }
 
@@ -516,7 +535,6 @@ button.slot:hover { border-color: var(--lose); }
 .level-grid { margin-bottom: 32px; }
 .level-grid .level-box i { font-size: 14px; }
 .level-note { margin: -12px 0 16px; }
-#rivals { margin-top: 8px; }
 
 /* ---------- Nivel y jugadores ---------- */
 .account .pill { flex: none; background: color-mix(in srgb, var(--accent) 20%, var(--surface)); color: var(--accent); font-weight: 700; padding: 3px 9px; }
@@ -554,6 +572,7 @@ button.slot:hover { border-color: var(--lose); }
 }
 
 @media (max-width: 720px) {
+  .battle-teams .panel { flex-direction: column; gap: 0; }
   .hilo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .hilo-ask { order: 1; grid-column: 1 / -1; }
   .hilo-ask p { min-height: 1.5em; }

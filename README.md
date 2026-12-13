@@ -37,6 +37,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
   experiencia.
 - Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta, bote y batallas de cajas (contra
   usuarios o bots, con las cajas que se quiera).
+- Batallas de 2 a 4 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
+  enlace para invitar.
 - **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
   Se puede ampliar para que ocupe toda la web.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
@@ -74,6 +76,11 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
   las mismas reglas (`public/games/gallina-sim.mjs`) para calcular la puntuación.
 - Caja inicial: las probabilidades y el precio máximo de cada grado están en `STARTER_TIERS` (`lib/levelcases.js`). Las skins
   se eligen con los precios del momento, y el nombre y la imagen están en `data/starter-case.json`.
+- En las batallas 2 contra 2 cuenta la suma del equipo, y las skins se reparten entre los dos ganadores para que se lleven
+  un valor parecido. Lo que le toque a un bot se pierde.
+- Token dorado de las batallas (`TOKEN_PRICE` en `lib/games/battles.js`): cuesta ×1,3. En cada caja de pago con cuchillos o
+  guantes sale con su misma probabilidad y da uno de ellos en esa tirada. Con él se recupera de media el 89 % de lo pagado,
+  aunque en algunas cajas llega al 114 %.
 - Las batallas admiten hasta 1000 cajas (`MAX_ROUNDS` en `lib/games/battles.js`): cada una se guarda entera en un solo
   documento de MongoDB, que no puede pasar de 16 MB.
 
@@ -145,6 +152,6 @@ Las rutas marcadas con 🔒 requieren sesión.
 | POST 🔒 | `/api/hilo`, `/api/hilo/guess` | Partida actual y respuesta. Body de guess: `{ round, higher }` |
 | POST 🔒 | `/api/jackpot/deposit`, `/api/jackpot/withdraw` | Body de deposit: `{ uids }` |
 | GET | `/api/battles/:id` | Resumen de una batalla |
-| POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4, bots }` |
-| POST 🔒 | `/api/battles/:id/join`, `/api/battles/:id/leave` | Entrar o salir |
+| POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4, bots, low, teams, token }` |
+| POST 🔒 | `/api/battles/:id/join`, `/api/battles/:id/leave` | Entrar o salir. Body de join en las de equipos: `{ team: 0 o 1 }` |
 | GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>` |
