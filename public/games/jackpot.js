@@ -38,7 +38,7 @@ export async function jackpot() {
   const elapsed = () => performance.now() - startedAt;
 
   const drawActions = () => {
-    const me = user && state?.players.find((p) => p.username === user.username);
+    const me = user && state?.players.find((p) => p.id === user.id);
     const total = picker?.total || 0;
     $('#deposit').disabled = !total || state?.phase === 'spinning';
     $('#deposit').textContent = total ? `Meter en el bote · ${euro(total)}` : 'Meter en el bote';
@@ -58,24 +58,24 @@ export async function jackpot() {
       ${wheelSVG(players.length ? players.map((p, i) => ({ size: p.chance, color: COLORS[i % COLORS.length], label: p.username })) : [{ size: 1, color: 'var(--surface-2)' }])}
       <div class="wheel-text"><b>${euro(total)}</b><span>${players.length === 1 ? '1 jugador' : `${players.length} jugadores`}</span></div>`;
     $('#players').innerHTML = players.map((p, i) => `
-      <div class="bet-row" data-player="${esc(p.username)}"><span><i class="dot" style="background:${COLORS[i % COLORS.length]}"></i>${esc(p.username)}</span><span>${euro(p.value)}</span><span>${percent(p.chance)}</span></div>`).join('');
+      <div class="bet-row" data-player="${p.id}"><span><i class="dot" style="background:${COLORS[i % COLORS.length]}"></i>${esc(p.username)}</span><span>${euro(p.value)}</span><span>${percent(p.chance)}</span></div>`).join('');
     $('#pot').innerHTML = players.flatMap((p) => p.items.map((it) => ({ ...it, owner: p.username })))
       .sort((a, b) => b.price - a.price)
       .map((it) => itemCard(it, { cls: 'still', foot: `<div class="muted">${esc(it.owner)}</div>` })).join('') || '<p class="empty wide">El bote está vacío.</p>';
   };
   const spin = async () => {
     spinningRound = true;
-    const { winner, landing } = state.result;
+    const { winner, winnerId, landing } = state.result;
     const box = $('#wheel');
     $('#status').textContent = 'Girando…';
     await spinTo($('.wheel-spin', box), 8 - landing, SPIN, elapsed());
     if (!box.isConnected) return;
     $('.wheel-text b', box).textContent = winner;
     $('.wheel-text span', box).textContent = `gana ${euro(state.total)}`;
-    document.querySelectorAll('[data-player]').forEach((r) => r.classList.add(r.dataset.player === winner ? 'good' : 'bad'));
+    document.querySelectorAll('[data-player]').forEach((r) => r.classList.add(r.dataset.player === winnerId ? 'good' : 'bad'));
     $('#status').textContent = `${winner} se lo lleva todo`;
-    if (user && state.players.some((p) => p.username === user.username)) {
-      if (winner === user.username) { revealSound('gold'); toast(`¡Has ganado el bote de ${euro(state.total)}!`, 'good'); } else loseSound();
+    if (user && state.players.some((p) => p.id === user.id)) {
+      if (winnerId === user.id) { revealSound('gold'); toast(`¡Has ganado el bote de ${euro(state.total)}!`, 'good'); } else loseSound();
       refreshUser().catch(() => {});
       picker?.reload().catch(() => {});
     }

@@ -1,8 +1,8 @@
 // Perfil público de cada jugador, con su colección personal, y lista de jugadores
-import { $, app, esc, euro, api, post, user, setUser, goLogin, load, toast, run, itemCard } from './core.js';
+import { $, app, esc, euro, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar } from './core.js';
 
 const count = (n) => n.toLocaleString('es-ES');
-const link = (name) => `#/user/${encodeURIComponent(name)}`;
+const link = (id) => `#/user/${id}`;
 
 export async function players() {
   app.innerHTML = '<p class="empty">Cargando jugadores…</p>';
@@ -10,24 +10,28 @@ export async function players() {
   app.innerHTML = `
     <div class="page-head"><div><h1>Jugadores</h1><p>Los inventarios más grandes.</p></div></div>
     <div class="player-list">${rows.map((p, i) => `
-      <a class="player-row" href="${link(p.username)}">
+      <a class="player-row" href="${link(p.id)}">
         <span class="muted">${i + 1}</span>
+        ${avatar(p)}
         <b>${esc(p.username)}</b>
         <span class="pill">Nv. ${p.level}</span>
         <span class="muted">${count(p.count)} skins · ${count(p.saved)} en su colección</span>
       </a>`).join('') || '<p class="empty">Todavía no hay nadie con skins.</p>'}</div>`;
 }
 
-export async function profile(username) {
+export async function profile(id) {
   app.innerHTML = '<p class="empty">Cargando colección…</p>';
-  const data = await load(api(`/api/players/${encodeURIComponent(username)}`));
-  const mine = user?.username === data.username;
+  const data = await load(api(`/api/players/${encodeURIComponent(id)}`));
+  const mine = user?.id === data.id;
   let items = data.collection;
   app.innerHTML = `
     <div class="page-head">
-      <div>
+      <div class="profile-head">
+        ${avatar(data, 'big')}
+        <div>
         <h1>${mine ? 'Mi colección' : esc(data.username)}</h1>
         <p>${mine ? 'Todo el mundo puede verla. Las skins guardadas aquí no se pueden vender ni apostar.' : 'Colección personal'}</p>
+        </div>
       </div>
       <div class="toolbar">
         ${mine ? '<button class="btn ghost" id="share">Copiar enlace</button>' : ''}
@@ -59,7 +63,7 @@ export async function profile(username) {
     });
   });
   $('#share')?.addEventListener('click', async () => {
-    const url = new URL(link(data.username), location.href).href;
+    const url = new URL(link(data.id), location.href).href;
     try { await navigator.clipboard.writeText(url); toast('Enlace copiado', 'good'); } catch { toast(url); }
   });
   draw();
@@ -67,5 +71,5 @@ export async function profile(username) {
 
 export function collection() {
   if (!user) { goLogin(); return undefined; }
-  return profile(user.username);
+  return profile(user.id);
 }

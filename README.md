@@ -20,6 +20,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - 44 cajas, 47 colecciones de armas y 242 cápsulas de pegatinas. Probabilidades oficiales de Valve en las cajas
   (79,92 % / 15,98 % / 3,2 % / 0,64 % / 0,26 %) y 10 % de StatTrak™. En colecciones y cápsulas cada grado es 5 veces más
   raro que el anterior. Float real dentro del rango de cada skin. Todos los sorteos se hacen en el servidor (`crypto`).
+- Cuentas con foto de perfil opcional, y vista para cambiar el nombre, la foto y la contraseña. El correo es único; el
+  nombre se puede repetir, y entonces hay que entrar con el correo.
 - Cuentas de usuario con saldo ficticio, inventario (máximo 1500 objetos) y estadísticas en MongoDB.
 - Venta de skins a su precio actual de mercado.
 - **Niveles**: jugar da experiencia y cada nivel da saldo. El nivel nunca baja, aunque se pierda todo.
@@ -100,11 +102,15 @@ Las rutas marcadas con 🔒 requieren sesión.
 | POST | `/api/auth/login` | Body: `{ login, password }` (`login`: correo o usuario) |
 | POST | `/api/auth/logout` | Cierra la sesión |
 | GET | `/api/auth/me` | Usuario actual o `null` |
+| POST 🔒 | `/api/account/username` | Body: `{ username }` |
+| POST 🔒 | `/api/account/password` | Body: `{ current, password }`. Cierra las demás sesiones |
+| PUT, DELETE 🔒 | `/api/account/avatar` | Cambia o quita la foto. Body: JPEG de hasta 512×512 y 200 KB |
+| GET | `/api/avatars/:id` | Foto de perfil |
 | GET 🔒 | `/api/inventory` | Inventario con precios actuales |
 | POST 🔒 | `/api/inventory/sell` | Vende. Body: `{ uids }` o `{ all: true }` |
 | POST 🔒 | `/api/level/claim`, `/api/level/daily` | Cobra las recompensas de nivel o la paga diaria |
 | GET | `/api/players` | Los 50 jugadores con más skins |
-| GET | `/api/players/:username` | Perfil público: nivel, tamaño del inventario y colección |
+| GET | `/api/players/:id` | Perfil público: nivel, tamaño del inventario y colección |
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |
 | POST 🔒 | `/api/stats/reset` | Pone a cero las estadísticas (cajas abiertas y gastado) |
 | GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |

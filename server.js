@@ -10,6 +10,7 @@ const { refreshPrices, withPrice, pricesUpdatedAt } = require('./lib/prices');
 const { boxCost } = require('./lib/shop');
 const { action } = require('./lib/action');
 const economy = require('./lib/economy');
+const { account, sendAvatar } = require('./lib/account');
 const levels = require('./lib/levels');
 const { players, collection } = require('./lib/players');
 const contract = require('./lib/games/contract');
@@ -25,6 +26,8 @@ app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 
 app.use('/api/auth', auth.router);
 app.get('/api/live/:topic', live.handler);
+app.use('/api/account', account);
+app.get('/api/avatars/:id', sendAvatar);
 app.use('/api/players', players);
 app.use('/api/collection', collection);
 app.use('/api/upgrader', require('./lib/games/upgrader'));

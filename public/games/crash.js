@@ -39,7 +39,7 @@ export function crash() {
   let state = null;
   let startedAt = 0;
   let previous = null;
-  const mine = () => user && state?.bets.find((b) => b.username === user.username);
+  const mine = () => user && state?.bets.find((b) => b.id === user.id);
   const elapsed = () => performance.now() - startedAt;
   const current = () => Math.floor(100 * Math.exp(state.growth * elapsed())) / 100;
 
@@ -107,7 +107,7 @@ export function crash() {
       drawCurve(next.crash, true);
     }
     const bet = mine();
-    const before = user && previous?.bets.find((b) => b.username === user.username);
+    const before = user && previous?.bets.find((b) => b.id === user.id);
     if (bet?.cashout && before && !before.cashout) {
       revealSound('classified');
       toast(`Retirado a ${mult(bet.cashout)}`, 'good');

@@ -73,15 +73,19 @@ export async function getCase(id) {
 export const freshCase = (id) => { boxCache.delete(id); return getCase(id); };
 
 /* ---------- Cuenta ---------- */
-export let user = null; // { username, email, balance, stats, inventoryCount, free, level }
+// Foto de perfil, o la inicial del nombre si no tiene
+export const avatar = ({ id, username, avatar: version }, cls = '') => (version
+  ? `<img class="avatar ${cls}" src="/api/avatars/${id}?v=${version}" alt="">`
+  : `<span class="avatar ${cls}" aria-hidden="true">${esc([...username][0].toUpperCase())}</span>`);
+export let user = null; // { id, username, email, avatar, createdAt, balance, stats, inventoryCount, free, level }
 const userListeners = new Set();
 export function setUser(next) {
-  if (user && user.username === next?.username && next.level.level > user.level.level) toast(`¡Has subido al nivel ${next.level.level}!`, 'good');
+  if (user && user.id === next?.id && next.level.level > user.level.level) toast(`¡Has subido al nivel ${next.level.level}!`, 'good');
   user = next && { ...next, free: { ...next.free, at: Date.now() } };
   $('#balance').hidden = !user;
   $('#inv-count').hidden = !user;
   $('#account').innerHTML = user
-    ? `<a class="pill" href="#/level" title="Nivel y recompensas">Nv. ${user.level.level}</a><span class="account-name" title="${esc(user.email)}">${esc(user.username)}</span><button class="btn ghost small" id="logout">Salir</button>`
+    ? `<a class="pill" href="#/level" title="Nivel y recompensas">Nv. ${user.level.level}</a><a class="account-link" href="#/account" title="Mi cuenta">${avatar(user)}<span class="account-name">${esc(user.username)}</span></a><button class="btn ghost small" id="logout">Salir</button>`
     : '<a class="btn primary small" href="#/login">Iniciar sesión</a>';
   if (user) {
     $('#balance span').textContent = euro(user.balance);

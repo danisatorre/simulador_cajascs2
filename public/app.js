@@ -12,6 +12,7 @@ import { crash } from './games/crash.js';
 import { jackpot } from './games/jackpot.js';
 import { battles, battle } from './games/battles.js';
 import { hilo } from './games/hilo.js';
+import { account, uploadAvatar, onAvatarPick } from './account.js';
 import { level } from './level.js';
 import { players, profile, collection } from './players.js';
 
@@ -338,6 +339,13 @@ function authPage(mode) {
       <h1>${isNew ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
       <p class="muted">Tu saldo y tu inventario se guardan en tu cuenta.</p>
       ${isNew ? `
+        <div class="avatar-edit">
+          <div id="photo"><span class="avatar big" aria-hidden="true">?</span></div>
+          <div class="toolbar">
+            <label class="btn ghost small">Añadir foto<input type="file" id="file" accept="image/*" class="sr-only"></label>
+            <span>Opcional</span>
+          </div>
+        </div>
         <label>Correo<input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
         <label>Nombre de usuario<input class="input" name="username" autocomplete="username" minlength="3" maxlength="20" required></label>`
     : '<label>Correo o nombre de usuario<input class="input" name="login" autocomplete="username" required></label>'}
@@ -347,15 +355,28 @@ function authPage(mode) {
       <p class="muted">${isNew ? '¿Ya tienes cuenta? <a href="#/login">Inicia sesión</a>' : '¿No tienes cuenta? <a href="#/register">Regístrate</a>'}</p>
     </form>`;
   const form = $('#auth');
-  form.querySelector('input').focus();
+  form.querySelector('input:not([type=file])').focus();
+  let photo = null;
+  if (isNew) {
+    onAvatarPick($('#file'), (blob) => {
+      photo = blob;
+      const img = new Image();
+      img.className = 'avatar big';
+      img.alt = 'Tu foto de perfil';
+      img.src = URL.createObjectURL(blob);
+      $('#photo')?.replaceChildren(img);
+    });
+  }
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = form.querySelector('button');
+    const btn = form.querySelector('button.big');
     btn.disabled = true;
     $('#auth-error').hidden = true;
     try {
       const data = await post(`/api/auth/${isNew ? 'register' : 'login'}`, Object.fromEntries(new FormData(form)));
       setUser(data.user);
+      // La cuenta ya está creada: si la foto falla, se puede añadir después
+      if (photo) await uploadAvatar(photo).then((res) => setUser(res.account), showError);
       leaveLogin();
     } catch (err) {
       $('#auth-error').textContent = err.message;
@@ -374,7 +395,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, hilo, level, players, user: profile, collection };
+const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, hilo, level, players, user: profile, collection, account };
 const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
 async function route() {
   leaveView();

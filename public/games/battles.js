@@ -138,18 +138,18 @@ export async function battle(id) {
     });
     const prize = b.totals.reduce((s, t) => s + t, 0);
     $('#status').textContent = `${b.players[b.winner]} gana ${euro(prize)} en skins`;
-    if (inTime && user && b.players.includes(user.username)) {
-      if (b.players[b.winner] === user.username) { revealSound(bestOf(b.rounds.flat()).rarity); toast(`¡Ganas la batalla! ${euro(prize)} en skins`, 'good'); } else loseSound();
+    if (inTime && user && b.playerIds.includes(user.id)) {
+      if (b.playerIds[b.winner] === user.id) { revealSound(bestOf(b.rounds.flat()).rarity); toast(`¡Ganas la batalla! ${euro(prize)} en skins`, 'good'); } else loseSound();
       refreshUser().catch(() => {});
     }
   };
 
   const wait = async (b) => {
-    const joined = user && b.players.includes(user.username);
+    const joined = user && b.playerIds.includes(user.id);
     const missing = b.seats - b.players.length;
     $('#status').textContent = `Esperando a ${missing === 1 ? 'un jugador' : `${missing} jugadores`}. Si no se llena en 30 minutos se devuelve el dinero.`;
     $('#actions').innerHTML = joined
-      ? `<button class="btn ghost" data-act="leave">${b.players[0] === user.username ? 'Cancelar batalla' : 'Salir'}</button>`
+      ? `<button class="btn ghost" data-act="leave">${b.playerIds[0] === user.id ? 'Cancelar batalla' : 'Salir'}</button>`
       : `<button class="btn primary big" data-act="join">Unirse · ${euro(b.cost)}</button>`;
     $('[data-act]').addEventListener('click', (e) => run(e.currentTarget, async () => {
       const { account } = await post(`/api/battles/${id}/${e.target.dataset.act}`);

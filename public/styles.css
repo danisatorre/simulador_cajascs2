@@ -109,7 +109,7 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 }
 .auth h1 { font-size: 26px; }
 .auth h1 + p { margin-top: -12px; }
-.auth label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.auth label:not(.btn), .form label:not(.btn) { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .auth .input { background: var(--bg); font-size: 16px; }
 .auth a { color: var(--accent); }
 .auth-error { color: #ff7b7b; font-size: 14px; }
@@ -432,6 +432,31 @@ button.slot:hover { border-color: var(--lose); }
 .hilo-ask .good { color: var(--win); }
 .hilo-ask .bad { color: var(--lose); }
 
+/* ---------- Cuenta y foto de perfil ---------- */
+.avatar {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 13px; font-weight: 700;
+}
+.avatar.big { width: 72px; height: 72px; font-size: 28px; }
+.account-link { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.account-link:hover .account-name { color: var(--accent); }
+.avatar-edit { display: flex; align-items: center; gap: 16px; }
+.avatar-edit .toolbar { width: auto; align-items: center; font-size: 13px; color: var(--muted); }
+.avatar-edit .btn { cursor: pointer; color: var(--text); }
+.avatar-edit label.btn:focus-within { outline: 2px solid var(--accent); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.form { display: flex; flex-direction: column; gap: 16px; }
+.form h2 { margin: 0; }
+.form .btn.primary { align-self: flex-start; }
+.form .input { background: var(--bg); font-size: 16px; }
+.account-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px; align-items: start; }
+.account-data { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 20px; }
+.account-data dt { color: var(--muted); }
+.account-data dd { text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.account-data a { color: var(--accent); }
+.profile-head { display: flex; align-items: center; gap: 18px; }
+
 /* ---------- Nivel y jugadores ---------- */
 .account .pill { flex: none; background: color-mix(in srgb, var(--accent) 20%, var(--surface)); color: var(--accent); font-weight: 700; padding: 3px 9px; }
 .item-foot { display: flex; gap: 6px; margin-top: auto; }
@@ -462,7 +487,7 @@ button.slot:hover { border-color: var(--lose); }
 }
 
 @media (max-width: 1320px) {
-  .nav a { padding-inline: 7px; }
+  .nav a { padding-inline: 7px; font-size: 14px; }
 }
 
 @media (max-width: 720px) {
@@ -473,7 +498,8 @@ button.slot:hover { border-color: var(--lose); }
   .nav { order: 3; width: 100%; }
   .brand span:last-child { display: none; }
   .account { gap: 10px; }
-  .account-name { max-width: 80px; }
+  .account-link { gap: 6px; }
+  .account-name { max-width: 56px; }
   .modal-actions { flex-wrap: wrap; }
   .container { padding: 24px 16px 48px; }
   h1 { font-size: 26px; }
