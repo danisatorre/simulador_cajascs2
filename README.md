@@ -91,6 +91,7 @@ Las rutas marcadas con 🔒 requieren sesión.
 | GET | `/api/auth/me` | Usuario actual o `null` |
 | GET 🔒 | `/api/inventory` | Inventario con precios actuales |
 | POST 🔒 | `/api/inventory/sell` | Vende. Body: `{ uids }` o `{ all: true }` |
+| POST 🔒 | `/api/stats/reset` | Pone a cero las estadísticas (cajas abiertas y gastado) |
 | GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |
 | POST 🔒 | `/api/upgrader` | Body: `{ uids, target: { id, stattrak, wearShort }, offset: 0-1 }` |
 | POST 🔒 | `/api/contract/preview`, `/api/contract` | Body: `{ uids }` |

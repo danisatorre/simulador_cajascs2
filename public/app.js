@@ -215,7 +215,10 @@ async function inventory() {
   app.innerHTML = `
     <div class="page-head">
       <div><h1>Inventario</h1><p>${updated}</p></div>
-      <button class="btn ghost" id="sell-all">Vender todo</button>
+      <div class="toolbar">
+        <button class="btn ghost" id="reset-stats">Reiniciar estadísticas</button>
+        <button class="btn ghost" id="sell-all">Vender todo</button>
+      </div>
     </div>
     <div class="inv-stats" id="stats"></div>
     <div class="inv-bar">
@@ -293,6 +296,15 @@ async function inventory() {
   $('#sell').addEventListener('click', (e) => sell(e.currentTarget, { uids: [...selected] }));
   $('#sell-all').addEventListener('click', (e) => {
     if (confirm(`¿Vender todo tu inventario por ${euro(totalPrice(items))}?`)) sell(e.currentTarget, { all: true });
+  });
+  $('#reset-stats').addEventListener('click', (e) => {
+    if (!confirm('¿Reiniciar tus estadísticas? Las cajas abiertas y lo gastado volverán a cero y no se podrá deshacer. Tu saldo y tus skins no cambian.')) return;
+    run(e.currentTarget, async () => {
+      const res = await post('/api/stats/reset');
+      setUser(res.account);
+      toast('Estadísticas reiniciadas', 'good');
+      if ($('#inv')) draw();
+    });
   });
   draw();
 }

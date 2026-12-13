@@ -107,6 +107,9 @@ app.post('/api/inventory/sell', action(async (req) => {
   return { sold: chosen.length, total: economy.euros(cents) };
 }));
 
+// Pone a cero las estadísticas; el saldo y las skins no cambian
+app.post('/api/stats/reset', action((req) => economy.resetStats(req.user._id), { prices: false }));
+
 // SPA: cualquier otra ruta devuelve index.html
 app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
