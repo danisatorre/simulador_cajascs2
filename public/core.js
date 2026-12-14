@@ -77,13 +77,14 @@ export const freshCase = (id) => { boxCache.delete(id); return getCase(id); };
 export const avatar = ({ id, username, avatar: version }, cls = '') => (version
   ? `<img class="avatar ${cls}" src="/api/avatars/${id}?v=${version}" alt="">`
   : `<span class="avatar ${cls}" aria-hidden="true">${esc([...username][0].toUpperCase())}</span>`);
-export let user = null; // { id, username, email, avatar, createdAt, balance, stats, inventoryCount, level, at }
+export let user = null; // { id, username, email, role, avatar, createdAt, balance, stats, inventoryCount, level, at }
 const userListeners = new Set();
 export function setUser(next) {
   if (user && user.id === next?.id && next.level.level > user.level.level) toast(`¡Has subido al nivel ${next.level.level}!`, 'good');
   user = next && { ...next, at: Date.now() };
   $('#balance').hidden = !user;
   $('#inv-count').hidden = !user;
+  $('#nav-admin').hidden = user?.role !== 'admin';
   $('#account').innerHTML = user
     ? `<a class="pill" href="#/level" title="Nivel y recompensas">Nv. ${user.level.level}</a><a class="account-link" href="#/account" title="Mi cuenta">${avatar(user)}<span class="account-name">${esc(user.username)}</span></a><button class="btn ghost small" id="logout">Salir</button>`
     : '<a class="btn primary small" href="#/login">Iniciar sesión</a>';

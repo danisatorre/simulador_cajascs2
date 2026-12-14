@@ -94,7 +94,7 @@ export async function battles(from) {
     $('#token').disabled = !fits;
     $('#token').checked = token && fits;
     $('#token-info').textContent = fits || !chosen.length
-      ? 'Sale tanto como los cuchillos y guantes, y se cambia por uno de ellos.' : 'Añade alguna caja de pago con cuchillos o guantes.';
+      ? 'Sale tanto como los cuchillos y guantes, y se cambia por uno de ellos.' : 'Añade alguna caja oficial de pago con cuchillos o guantes.';
     const cents = Math.round(chosen.reduce((s, b) => s + b.price, 0) * 100);
     const total = (token && fits ? Math.ceil((cents * TOKEN_PRICE) / 10) : cents) / 100;
     $('#chosen').innerHTML = group(chosen).map((b) => `<button data-box="${esc(b.id)}" class="box-count" aria-label="Quitar ${esc(b.name)}">${counted(b)}</button>`).join('') || '<p class="muted">Añade las cajas que quieras.</p>';
@@ -209,7 +209,9 @@ export async function battle(id) {
     const round = b.roundTime;
     const step = Math.max(1, Math.ceil(MIN_SPIN / round)); // rondas por giro
     const pause = Math.min(PAUSE, step * round * 0.2);
-    const boxes = new Map(await load(Promise.all(group(b.boxes).map(async ({ id: boxId }) => [boxId, { ...await getCase(boxId), token: b.token }]))));
+    // Si ya han borrado la caja, la barra gira entre lo que ha salido de ella
+    const deleted = ({ id: boxId, image }) => ({ image, odds: [], rare: [], items: b.rounds.filter((_, i) => b.boxes[i].id === boxId).flat() });
+    const boxes = new Map(await load(Promise.all(group(b.boxes).map(async (box) => [box.id, { ...await getCase(box.id).catch(() => deleted(box)), token: b.token }]))));
     const inTime = b.elapsed < count * round;
     const totals = b.players.map(() => 0);
     let r = 0;

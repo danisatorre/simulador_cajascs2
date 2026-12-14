@@ -44,6 +44,22 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
   Se puede ampliar para que ocupe toda la web.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
+- **Administración** (`#/admin`): los usuarios con rol `admin` crean y eliminan cajas personalizadas y dan el rol a otros.
+
+## Administradores
+
+Cada usuario tiene en la base de datos un campo `role`, que es `client` por defecto. El primer administrador se crea desde
+la terminal, con la cuenta ya registrada y MongoDB en marcha (no hace falta parar la web):
+
+```bash
+npm run set-role -- correo@ejemplo.com admin     # con client se le quita
+```
+
+A partir de ahí, los administradores pueden dar el rol a otros desde la web. Quitarlo solo se puede con la orden anterior.
+
+Las cajas personalizadas llevan las skins, la imagen y la probabilidad de cada grado que se elijan. Su precio se calcula como
+el de las demás, así que devuelven el mismo 90 %. Al eliminar una se cancelan las batallas sin empezar que la usen y se
+devuelve el dinero; las skins que ya han salido de ella no cambian.
 
 ## Economía
 
@@ -81,7 +97,7 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
 - En las batallas 2 contra 2 cuenta la suma del equipo, y el premio se divide al 50 % entre los dos ganadores. Las skins que
   no caben en la mitad de ninguno se venden a su precio y se reparten en saldo. Lo que le toque a un bot se pierde.
 - El premio de una batalla se entrega cuando termina de verse, para que el inventario no delate antes quién gana.
-- Token dorado de las batallas (`TOKEN_PRICE` en `lib/games/battles.js`): cuesta ×1,3. En cada caja de pago con cuchillos o
+- Token dorado de las batallas (`TOKEN_PRICE` en `lib/games/battles.js`): cuesta ×1,3. En cada caja oficial de pago con cuchillos o
   guantes sale con su misma probabilidad y da uno de ellos en esa tirada. Con él se recupera de media el 89 % de lo pagado,
   aunque en algunas cajas llega al 114 %.
 - Las batallas admiten hasta 1000 cajas (`MAX_ROUNDS` en `lib/games/battles.js`): cada una se guarda entera en un solo
@@ -121,7 +137,7 @@ Descarga los datos de [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) y 
 
 ## API
 
-Las rutas marcadas con 🔒 requieren sesión.
+Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, además, el rol `admin`.
 
 | Método | Ruta | Descripción |
 | --- | --- | --- |
@@ -157,4 +173,9 @@ Las rutas marcadas con 🔒 requieren sesión.
 | GET | `/api/battles/:id` | Resumen de una batalla |
 | POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4, bots, low, teams, token }` |
 | POST 🔒 | `/api/battles/:id/join`, `/api/battles/:id/leave` | Entrar o salir. Body de join en las de equipos: `{ team: 0 o 1 }` |
+| GET 🛡️ | `/api/admin/users` | Usuarios y su rol. Query: `q` (parte del nombre o correo completo) |
+| POST 🛡️ | `/api/admin/users/:id/admin` | Le da el rol `admin` |
+| GET 🛡️ | `/api/admin/items` | Skins para las cajas personalizadas. Query: `q`, `rarity` |
+| POST 🛡️ | `/api/admin/cases` | Crea una caja. Body: `{ name, items: [id], odds: { grado: peso }, image: id de una caja o skin }` |
+| DELETE 🛡️ | `/api/admin/cases/:id` | Elimina una caja personalizada |
 | GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>`, `feed` |

@@ -17,6 +17,7 @@ import { hilo } from './games/hilo.js';
 import { account, uploadAvatar, onAvatarPick } from './account.js';
 import { level } from './level.js';
 import { players, profile, collection } from './players.js';
+import { admin } from './admin.js';
 import './feed.js';
 
 function formatDate(d) {
@@ -30,12 +31,16 @@ const KINDS = {
   case: { label: 'Cajas', unit: 'skins' },
   collection: { label: 'Colecciones', unit: 'skins' },
   capsule: { label: 'Cápsulas de pegatinas', unit: 'pegatinas' },
+  custom: { label: 'Personalizadas', unit: 'skins' },
 };
 const filters = { q: '', sort: 'new', kind: 'case' };
 
 async function home() {
   app.innerHTML = '<p class="empty">Cargando cajas…</p>';
   const list = await load(api('/api/cases'));
+  // Las personalizadas solo aparecen si hay alguna
+  const kinds = Object.entries(KINDS).filter(([k]) => k !== 'custom' || list.some((c) => c.kind === k));
+  if (!kinds.some(([k]) => k === filters.kind)) filters.kind = 'case';
   app.innerHTML = `
     <div class="page-head">
       <div>
@@ -77,7 +82,7 @@ async function home() {
       </a>
     </div>
     <div class="chips spaced" id="kind">
-      ${Object.entries(KINDS).map(([k, { label }]) => `<button class="chip" data-kind="${k}">${label} · ${list.filter((c) => c.kind === k).length}</button>`).join('')}
+      ${kinds.map(([k, { label }]) => `<button class="chip" data-kind="${k}">${label} · ${list.filter((c) => c.kind === k).length}</button>`).join('')}
     </div>
     <div class="case-grid" id="grid"></div>`;
   $('#sort').value = filters.sort;
@@ -96,6 +101,7 @@ async function home() {
     const q = filters.q.trim().toLowerCase();
     const rows = list.filter((c) => c.kind === filters.kind && c.name.toLowerCase().includes(q));
     if (sorts[filters.sort]) rows.sort(sorts[filters.sort]);
+    else if (filters.kind === 'custom') rows.reverse(); // llegan de más antigua a más nueva
     document.querySelectorAll('#kind .chip').forEach((b) => b.classList.toggle('active', b.dataset.kind === filters.kind));
     $('#grid').innerHTML = rows.length ? rows.map((c, i) => `
       <a class="case-card ${c.price == null ? 'off' : ''}" href="#/case/${encodeURIComponent(c.id)}" style="--i:${Math.min(i, 30)}">
@@ -122,7 +128,7 @@ async function casePage(id) {
   const isLevel = box.kind === 'level';
   const howMany = () => (isLevel ? 1 : prefs.count);
   const sorted = [...box.items].sort((a, b) => RARITY[b.rarity].rank - RARITY[a.rarity].rank);
-  const rareName = isLevel ? 'cuchillos o guantes' : box.rareLabel === 'gloves' ? 'guantes' : 'cuchillos';
+  const rareName = isLevel || box.kind === 'custom' ? 'cuchillos o guantes' : box.rareLabel === 'gloves' ? 'guantes' : 'cuchillos';
   const unit = box.kind === 'capsule' ? 'pegatinas' : 'skins';
   const label = (rarity) => rarityLabel({ rarity, type: box.items[0].type });
 
@@ -415,7 +421,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account };
+const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
 const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
 async function route() {
   leaveView();

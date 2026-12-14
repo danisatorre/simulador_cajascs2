@@ -43,7 +43,8 @@ app.use('/api/jackpot', require('./lib/games/jackpot'));
 app.use('/api/gallina', require('./lib/games/gallina'));
 app.use('/api/plinko', require('./lib/games/plinko'));
 app.use('/api/hilo', require('./lib/games/hilo'));
-app.use('/api/battles', require('./lib/games/battles'));
+app.use('/api/battles', require('./lib/games/battles').battles);
+app.use('/api/admin', require('./lib/admin'));
 
 // Precio en euros; null si no hay precios de mercado suficientes para calcularlo
 function boxPrice(box) {
