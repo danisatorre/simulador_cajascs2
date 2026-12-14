@@ -26,7 +26,7 @@ export function level() {
       <section class="panel">
         <h2>Recompensas de nivel</h2>
         <div class="level-amount" id="pending-amount"></div>
-        <p class="muted">Se acumulan al subir de nivel. Puedes cobrarlas ya o dejarlas guardadas para cuando te quedes sin saldo.</p>
+        <p class="muted">Se acumulan al subir de nivel, hasta el ${user.level.lastReward}. Puedes cobrarlas ya o dejarlas guardadas para cuando te quedes sin saldo.</p>
         <button class="btn primary" id="claim">Cobrar</button>
       </section>
     </div>
@@ -39,7 +39,7 @@ export function level() {
     </div>
     <div class="case-grid level-grid" id="cases"></div>
     <h2>Cajas de regalo</h2>
-    <p class="muted level-note">Al subir de nivel se ganan aperturas gratis de estas cajas. No caducan.</p>
+    <p class="muted level-note">Al subir de nivel, hasta el ${user.level.lastReward}, se ganan aperturas gratis de estas cajas. No caducan.</p>
     <div class="case-grid level-grid" id="gifts"></div>
     <h2>Cómo se gana experiencia</h2>
     <p class="muted">100 XP por cada euro gastado en cajas y batallas o apostado en el upgrader, la ruleta, crash y plinko, ganes o pierdas. Las cajas gratis no dan experiencia. Las batallas cuentan cuando se juegan.</p>`;
@@ -53,10 +53,10 @@ export function level() {
     $('#lv').textContent = num(lv.level);
     $('#lv-bar').style.width = `${lv.to ? ((lv.xp - lv.from) / (lv.to - lv.from)) * 100 : 100}%`;
     $('#lv-next').textContent = lv.to
-      ? `${num(lv.xp)} / ${num(lv.to)} XP · al llegar al nivel ${num(lv.level + 1)} ganas ${euro(lv.nextReward)}`
+      ? `${num(lv.xp)} / ${num(lv.to)} XP para el nivel ${num(lv.level + 1)}${lv.nextReward ? ` · al llegar ganas ${euro(lv.nextReward)}` : ` · a partir del nivel ${lv.lastReward} no hay más recompensas`}`
       : `${num(lv.xp)} XP · has llegado al nivel máximo`;
     $('#daily-amount').textContent = euro(lv.daily.amount);
-    $('#daily-info').textContent = `${euro(lv.daily.perLevel)} por cada nivel, una vez cada 24 horas.`;
+    $('#daily-info').textContent = `${euro(lv.daily.perLevel)} por cada nivel hasta el ${lv.lastReward}, una vez cada 24 horas.`;
     $('#daily').disabled = !lv.level || wait > 0;
     $('#daily').textContent = !lv.level ? 'Disponible desde el nivel 1' : wait ? `Disponible en ${clock(wait)}` : 'Cobrar';
     $('#pending-amount').textContent = euro(lv.pending);

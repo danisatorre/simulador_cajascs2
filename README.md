@@ -24,7 +24,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
   nombre se puede repetir, y entonces hay que entrar con el correo.
 - Cuentas de usuario con saldo ficticio, inventario (máximo 1500 objetos) y estadísticas en MongoDB.
 - Venta de skins a su precio actual de mercado.
-- **Niveles**: jugar da experiencia y cada nivel da saldo. El nivel nunca baja, aunque se pierda todo.
+- **Niveles**: jugar da experiencia y cada nivel da saldo, hasta el 150. El nivel nunca baja, aunque se pierda todo.
 - **Cajas de nivel**: 16 cajas gratis (niveles 5, 10, 20… 150), cada una con su espera de 24 horas. Se abren sueltas, todas
   a la vez o en una batalla.
 - **Cajas de regalo** al subir de nivel: Kilowatt cada 5, Dreams & Nightmares cada 10, CS:GO Weapon Case 3 cada 50 y
@@ -110,7 +110,8 @@ Salvo los contratos y la granja, nada devuelve de media más de lo que cuesta, p
   un paquete por mapa y torneo. Cada grado es 5 veces más raro que el anterior, como en las colecciones.
 - Niveles (`lib/levels.js`): 1 XP por céntimo gastado o apostado (el bote y los contratos no cuentan). Las cajas gratis no dan
   experiencia. El nivel n se alcanza con 100·n² XP, hasta el 1.000.000 (`MAX_LEVEL`). Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
-  sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel.
+  sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel. A partir del 150 (`LAST_REWARD`)
+  se sigue subiendo, pero ya no se gana nada más: ni saldo, ni cajas de regalo, ni más paga diaria.
 - Cajas de nivel (`lib/levelcases.js`): el premio máximo va de 15 € (nivel 5) a 2000 € (nivel 150). El contenido se elige
   con los precios del momento, así que cambia con ellos y nunca supera ese máximo. Para usarlas en una batalla contra
   usuarios, todos deben tener listas las mismas.
