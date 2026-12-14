@@ -1,7 +1,7 @@
 /* Simulador de cajas CS2 — vistas principales y navegación */
 import {
   $, app, RARITY, rarityLabel, esc, euro, num, percent, sleep, prefs, savePrefs, revealSound, bestOf, api, post, freshCase,
-  user, setUser, refreshUser, goLogin, leaveLogin, leaveView, load, onUser, every, toast, showError, run,
+  user, setUser, refreshUser, goLogin, leaveLogin, leaveView, load, onUser, watchUser, every, toast, showError, run,
   itemCard, totalPrice, showReveal, closeModal, boxImage, waitOf, readyCases, clock,
 } from './core.js';
 import { idleReels, spinReel } from './reel.js';
@@ -14,15 +14,23 @@ import { battles, battle } from './games/battles.js';
 import { plinko } from './games/plinko.js';
 import { gallina } from './games/gallina.js';
 import { hilo } from './games/hilo.js';
+import { quiz } from './games/quiz.js';
+import { games } from './games/hub.js';
 import { account, uploadAvatar, onAvatarPick } from './account.js';
 import { level } from './level.js';
 import { store } from './store.js';
-import { farm, farmReady } from './farm.js';
+import { market } from './market.js';
+import { farm } from './farm.js';
+import { earn, readyToEarn } from './earn.js';
+import { events, hall } from './events.js';
+import { albums } from './albums.js';
+import { clans } from './clans.js';
 import { players, profile, collection } from './players.js';
 import { admin } from './admin.js';
 import './feed.js';
 import './chat.js';
 import './viewer.js';
+import './notices.js';
 import { startPanels } from './panels.js';
 
 function formatDate(d) {
@@ -70,13 +78,13 @@ async function home() {
       <span class="btn primary small">Abrir gratis</span>
     </a>
     <div class="starter-games">
-      <a class="starter" href="#/hilo">
-        <div><b>¿Más cara o más barata?</b><span>Adivina el precio de las skins y gana hasta 20 € al día.</span></div>
-        <span class="btn primary small">Jugar gratis</span>
+      <a class="starter" href="#/earn">
+        <div><b>Ganar saldo</b><span id="earn-info"></span></div>
+        <span class="btn primary small">Ver</span>
       </a>
-      <a class="starter" href="#/gallina">
-        <div><b>La gallina</b><span>Esquiva cajas y granadas. Sin límite, pero difícil.</span></div>
-        <span class="btn primary small">Jugar gratis</span>
+      <a class="starter" href="#/events">
+        <div><b>Eventos</b><span>Jefe semanal, skin buscada y torneo con toda la web.</span></div>
+        <span class="btn primary small">Ver</span>
       </a>
       <a class="starter" href="#/case/agents">
         <div><b>Caja de agentes</b><span>Los 63 agentes del juego, de Distinguido a Maestro.</span></div>
@@ -86,17 +94,13 @@ async function home() {
         <div><b>Caja souvenir</b><span>Skins souvenir de todos los torneos, con la Dragon Lore entre ellas.</span></div>
         <span class="btn primary small">Ver caja</span>
       </a>
-      <a class="starter" href="#/plinko">
-        <div><b>Plinko</b><span>Suelta bolas entre los clavos y multiplica tu apuesta hasta ×1000.</span></div>
-        <span class="btn primary small">Jugar</span>
-      </a>
       <a class="starter" href="#/level">
         <div><b>Cajas de nivel</b><span id="level-info"></span></div>
         <span class="btn primary small">Ver cajas</span>
       </a>
-      <a class="starter" href="#/farm">
-        <div><b>Granja de criptos</b><span id="farm-status"></span></div>
-        <span class="btn primary small">Ver granja</span>
+      <a class="starter" href="#/games">
+        <div><b>Juegos</b><span>Crash, plinko, ruleta, upgrader, quiz y más.</span></div>
+        <span class="btn primary small">Jugar</span>
       </a>
     </div>
     <div class="chips spaced" id="kind">
@@ -107,7 +111,8 @@ async function home() {
   onUser(() => {
     const ready = readyCases().length + (user ? user.level.gifts.reduce((s, g) => s + g.available, 0) : 0);
     $('#level-info').textContent = ready ? `Tienes ${ready === 1 ? 'una lista' : `${num(ready)} listas`} para abrir gratis.` : 'Gratis desde el nivel 5, y mejores cuanto más subes.';
-    $('#farm-status').textContent = farmReady() ? 'Está llena: recoge para que siga produciendo.' : user?.farm.level ? `Produciendo ${euro(user.farm.levels[user.farm.level - 1].daily)} al día.` : 'Págala una vez y te dará saldo cada día.';
+    const due = readyToEarn();
+    $('#earn-info').textContent = due ? `Tienes ${due === 1 ? 'una cosa' : `${due} cosas`} para cobrar.` : 'Racha diaria, misiones, trabajos, granja y más.';
   });
 
   const sorts = {
@@ -441,8 +446,20 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { store, farm, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
-const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
+const pages = { store, market, games, quiz, earn, events, hall, albums, clans, farm, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
+const navOf = {
+  case: 'cases', battle: 'battles', user: 'collection', players: 'collection', hall: 'events',
+  upgrader: 'games', contract: 'games', crash: 'games', plinko: 'games', roulette: 'games', jackpot: 'games', hilo: 'games', gallina: 'games', quiz: 'games',
+  farm: 'earn', level: 'earn', albums: 'earn',
+};
+// Lo que hay para cobrar cambia también con el paso del tiempo
+function drawEarnCount() {
+  const due = readyToEarn();
+  $('#earn-count').hidden = !due;
+  $('#earn-count').textContent = due;
+}
+watchUser(drawEarnCount);
+setInterval(drawEarnCount, 5000);
 async function route() {
   leaveView();
   closeModal();

@@ -15,11 +15,13 @@ let started = false;
 let unread = 0;
 
 const time = (at) => new Date(at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-const row = ({ id, userId, username, text, at }) => `
+// Sin userId: un aviso de la web
+const row = ({ id, userId, username, text, at }) => (!userId ? `
+  <div class="chat-row notice" data-id="${esc(id)}"><p>${esc(text)}</p></div>` : `
   <div class="chat-row ${userId === user?.id ? 'mine' : ''}" data-id="${esc(id)}" data-user="${esc(userId)}">
     <a href="#/user/${esc(userId)}">${esc(username)}</a> <time>${time(at)}</time>
     <p>${esc(text)}</p>
-  </div>`;
+  </div>`);
 
 const toEnd = () => { list.scrollTop = list.scrollHeight; };
 function drawUnread() {
@@ -41,7 +43,7 @@ function draw(messages) {
   $('#chat-empty').hidden = list.children.length > 0;
   if (!panel.hidden) { if (follow) toEnd(); } else if (started) {
     // Los que ya estaban al entrar en la web no cuentan como nuevos
-    unread += added.filter((m) => m.userId !== user?.id).length;
+    unread += added.filter((m) => m.userId && m.userId !== user?.id).length;
     drawUnread();
   }
   started = true;
@@ -80,7 +82,7 @@ form.addEventListener('submit', (e) => {
 watchUser(() => {
   form.hidden = !user;
   $('#chat-login').hidden = Boolean(user);
-  for (const el of list.children) el.classList.toggle('mine', el.dataset.user === user?.id);
+  for (const el of list.children) el.classList.toggle('mine', Boolean(user) && el.dataset.user === user.id);
 });
 open(Boolean(prefs.chat));
 onPanel('chat', draw);

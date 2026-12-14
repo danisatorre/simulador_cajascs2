@@ -81,7 +81,7 @@ export function farm() {
     if ($('#farm-levels')) draw(); // run vuelve a activar el botón
   };
   $('#farm-collect').addEventListener('click', (e) => act(e.currentTarget, async () => {
-    const { amount, account } = await post('/api/farm/collect');
+    const { amount, account } = await post('/api/earn/farm/collect');
     setUser(account);
     toast(`Has recogido ${euro(amount)}`, 'good');
   }));
@@ -90,7 +90,7 @@ export function farm() {
     const next = levels[level];
     if (!confirm(`¿${level ? 'Mejorar la granja a' : 'Comprar'} ${next.name} por ${euro(next.cost)}? No se puede vender después.`)) return;
     act(e.currentTarget, async () => {
-      const { account } = await post('/api/farm/upgrade', { level: level + 1 });
+      const { account } = await post('/api/earn/farm/upgrade', { level: level + 1 });
       setUser(account);
       toast(`${next.name}: ya produce ${euro(next.daily)} al día`, 'good');
     });

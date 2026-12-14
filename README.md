@@ -24,7 +24,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
   nombre se puede repetir, y entonces hay que entrar con el correo.
 - Cuentas de usuario con saldo ficticio, inventario (máximo 1500 objetos) y estadísticas en MongoDB.
 - Venta de skins a su precio actual de mercado.
-- **Niveles**: jugar da experiencia y cada nivel da saldo, hasta el 150. El nivel nunca baja, aunque se pierda todo.
+- **Niveles**: jugar da experiencia y cada nivel da saldo, hasta el 150. El nivel no baja aunque se pierda todo; solo con
+  el **prestigio**, que desde el 150 permite volver al 0 a cambio de una estrella y una pequeña mejora permanente.
 - **Cajas de nivel**: 16 cajas gratis (niveles 5, 10, 20… 150), cada una con su espera de 24 horas. Se abren sueltas, todas
   a la vez o en una batalla.
 - **Cajas de regalo** al subir de nivel: Kilowatt cada 5, Dreams & Nightmares cada 10, CS:GO Weapon Case 3 cada 50 y
@@ -44,6 +45,16 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Ver en 3D y en CS2**: el botón «Ver» de cada tarjeta (o la tarjeta entera, donde no sirve para elegirla) abre el modelo 3D
   con su float y su patrón, y desde ahí se puede abrir esa misma skin en el juego.
 - **Granja de criptos** (`#/farm`): se paga una vez y produce saldo hasta llenarse, a las 24 horas. Tiene cinco niveles.
+- **Ganar saldo** (`#/earn`): racha de días (al séptimo, una caja), tres misiones al día y tres a la semana, y trabajos por turnos
+  de 1, 4 u 8 horas reales con seis puestos, de repartidor a dueño de casino. El menú avisa de cuántas cosas hay para cobrar.
+- **Álbumes** (`#/albums`): un premio único por tener a la vez todas las skins de una colección del juego.
+- **Quiz** (`#/quiz`): adivinar una skin por un trozo de su imagen, o su desgaste mirándola en 3D.
+- **Mercado** (`#/market`): los jugadores se venden skins entre ellos, al precio que pongan.
+- **Eventos** (`#/events`), en directo: un jefe semanal al que se le quita vida abriendo cajas entre todos, una skin buscada cada
+  día con premio para el primero que la saque, y un torneo semanal.
+- **Salón de la fama** (`#/hall`): las 50 skins más caras que han salido en la web.
+- **Clanes** (`#/clans`): hasta 10 jugadores con bote común, misiones en grupo y guerras de 24 horas contra otros clanes.
+- **Logros**: 28 insignias en el perfil de cada jugador.
 - Batallas de 2 a 5 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
   enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
   botón, a los precios del momento, hasta que se borra (24 horas).
@@ -80,7 +91,8 @@ no cambian.
 
 ## Economía
 
-Salvo los contratos y la granja, nada devuelve de media más de lo que cuesta, para que no se pueda ganar dinero repitiendo lo mismo.
+Salvo los contratos y lo que se cobra por entrar cada día (granja, misiones, trabajos…), nada devuelve de media más de lo que cuesta, para
+que no se pueda ganar dinero repitiendo lo mismo.
 
 | | Retorno medio | Dónde se cambia |
 | --- | --- | --- |
@@ -126,6 +138,29 @@ Salvo los contratos y la granja, nada devuelve de media más de lo que cuesta, p
   | 4 | +10 000 € | 1150 € |
   | 5 | +17 000 € | 2000 € |
 - Cajas de regalo: `GIFTS` en `lib/levels.js`.
+- Prestigio (`PRESTIGE_BONUS` en `lib/levels.js`): cada uno suma un 10 % a la paga diaria y a los trabajos, hasta cinco. Las recompensas de
+  nivel se vuelven a ganar, porque son el 3 % de lo que se juega; las cajas de regalo, no.
+- Saldo sin apostar. Nada de esto da experiencia:
+
+  | | Da | Dónde se cambia |
+  | --- | --- | --- |
+  | Racha | 1, 2, 4, 6, 10 y 15 €, y una Operation Bravo el séptimo día | `lib/streak.js` |
+  | Misiones | 35–40 € al día y 225 € a la semana | `lib/missions.js` |
+  | Trabajos | De 1 a 16 € por hora según el puesto; un 15 % más en el turno de 4 horas y un 30 % en el de 8 | `lib/jobs.js` |
+  | Quiz | 0,10 € por racha, hasta 1 € por acierto y 20 € al día | `lib/games/quiz.js` |
+  | Álbumes | El 10 % de lo que vale la colección, de 5 a 500 €, una vez cada uno | `lib/albums.js` |
+
+  Las skins compradas no cuentan para los álbumes: si no, bastaría con comprarlas, cobrar y venderlas.
+- Mercado (`lib/market.js`): la web se queda el 5 %. El precio tiene que estar entre el 80 y el 130 % del de mercado y hace falta el nivel 10:
+  si no, serviría para juntar en una cuenta el saldo que se regala a otras. Las compradas antes en la tienda siguen sin valer para contratos.
+- Jefe semanal (`lib/boss.js`): reparte el 4 % de su vida según el daño. Con el 90 % de las cajas y el 3 % de los niveles no llega al 100 %.
+  El primero tiene 1000 € de vida; si cae, el siguiente tiene un 50 % más, y si no, un 40 % menos.
+- Skin buscada (`lib/bounty.js`): 50 €, y 25 € más cada día que nadie la encuentra, hasta 300 €. Siempre es de una caja de menos de 4 €.
+- Torneo (`lib/tournament.js`): 10 cajas iguales para todos y un intento. Se paga un 25 % más de lo que cuestan, que va al bote, y la web
+  pone 50 € si compiten al menos dos. Se cierra el lunes a las 00:00.
+- Clanes (`lib/clans.js`): crearlo cuesta 50 €. Las misiones y sus premios crecen con los miembros. Al bote no se puede aportar saldo, porque
+  serviría para pasarlo de una cuenta a otra.
+- Los días y las semanas cambian a medianoche con la hora del servidor (`lib/calendar.js`).
 - Los bots de las batallas abren las mismas cajas con las mismas probabilidades, así que el retorno medio no cambia.
 - ¿Más cara o más barata? (`lib/games/hilo.js`): cada acierto da 0,05 € por racha, hasta 0,50 €, con un máximo de 20 € al
   día por cuenta. No da experiencia.
@@ -145,6 +180,9 @@ Salvo los contratos y la granja, nada devuelve de media más de lo que cuesta, p
 
 Las rondas de crash y del bote viven en memoria. Si el servidor se reinicia con una a medias, al arrancar se devuelve a
 cada uno su apuesta. Por eso la web debe correr en **un solo proceso**: con pm2, en modo `fork` (el normal), no `cluster`.
+
+Misiones, logros, jefe, skin buscada, salón de la fama y clanes no tocan los juegos: escuchan lo que estos anuncian (`lib/events.js`). Un
+juego nuevo solo tiene que llamar a `emit`.
 
 ## MongoDB
 
@@ -209,15 +247,31 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/inventory/sell` | Vende. Body: `{ uids }` o `{ all: true }` |
 | POST 🔒 | `/api/level/claim`, `/api/level/daily` | Cobra las recompensas de nivel o la paga diaria |
 | POST 🔒 | `/api/level/open-all` | Abre todas las cajas de nivel listas |
-| POST 🔒 | `/api/farm/collect` | Recoge lo que ha producido la granja |
-| POST 🔒 | `/api/farm/upgrade` | Compra la granja o la mejora. Body: `{ level }` (el siguiente al que se tiene) |
+| POST 🔒 | `/api/level/prestige` | Vuelve al nivel 0 a cambio de un prestigio |
+| POST 🔒 | `/api/earn/streak` | Cobra el premio de la racha de hoy |
+| POST 🔒 | `/api/earn/mission` | Cobra una misión. Body: `{ id, weekly }` |
+| POST 🔒 | `/api/earn/job`, `/api/earn/job/collect`, `/api/earn/job/quit` | Empieza un turno, lo cobra o lo deja. Body de job: `{ hours: 1, 4 u 8 }` |
+| POST 🔒 | `/api/earn/farm/collect` | Recoge lo que ha producido la granja |
+| POST 🔒 | `/api/earn/farm/upgrade` | Compra la granja o la mejora. Body: `{ level }` (el siguiente al que se tiene) |
 | GET | `/api/players` | Los 50 jugadores con más skins |
-| GET | `/api/players/:id` | Perfil público: nivel, tamaño del inventario y colección |
+| GET | `/api/players/:id` | Perfil público: nivel, prestigio, clan, logros, tamaño del inventario y colección |
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |
 | POST 🔒 | `/api/stats/reset` | Pone a cero las estadísticas (cajas abiertas y gastado) |
+| POST 🔒 | `/api/notices` | Avisos pendientes del usuario; cada uno se entrega una vez |
 | POST 🔒 | `/api/chat` | Envía un mensaje al chat. Body: `{ text }` (máximo 300 caracteres) |
 | GET | `/api/store` | Skins a la venta, de 60 en 60. Query: `q`, `kind` (`skin`, `gold`, `souvenir`, `agent` o `sticker`), `sort` (`cheap` o `expensive`), `from` |
 | POST 🔒 | `/api/store/buy` | Compra una. Body: `{ id, stattrak, wearShort, cost }` (`cost`: el precio que se ha visto) |
+| GET | `/api/market` | Anuncios, de 60 en 60. Query: `q`, `kind` (como en la tienda, y `gem`), `sort` (`new`, `deal`, `cheap` o `expensive`), `from`, `mine` |
+| POST 🔒 | `/api/market/sell`, `/api/market/buy`, `/api/market/cancel` | Body: `{ uid, price }`, `{ id, cost }` y `{ id }` |
+| GET 🔒 | `/api/albums`, `/api/albums/:id` | Colecciones con lo que se tiene de cada una |
+| POST 🔒 | `/api/albums/:id/claim` | Cobra el premio de una colección completa |
+| GET | `/api/hall` | Salón de la fama |
+| POST 🔒 | `/api/tournament/enter` | Participa en el torneo. Body: `{ cost }` |
+| GET | `/api/clans` | Todos los clanes y, con sesión, el propio |
+| POST 🔒 | `/api/clans` | Crea un clan. Body: `{ name, tag, open }` |
+| POST 🔒 | `/api/clans/join`, `/api/clans/leave` | Body de join: `{ id }` o `{ code }` |
+| POST 🔒 | `/api/clans/kick`, `/api/clans/open`, `/api/clans/share` | Solo el líder: expulsa, abre o cierra el clan y reparte el bote. Body: `{ id }` y `{ open }` |
+| POST 🔒 | `/api/clans/war`, `/api/clans/war/accept`, `/api/clans/war/decline` | Solo el líder. Body: `{ id, stake }` para retar a un clan, y `{ id }` de la guerra |
 | GET | `/api/inspect` | Datos para ver un objeto en 3D y su enlace de CS2. Query: `id`, `float`, `pattern`, `stattrak`, `wearShort` (sin `float`, un ejemplo de ese desgaste) |
 | GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |
 | POST 🔒 | `/api/upgrader` | Body: `{ uids, target: { id, stattrak, wearShort }, offset: 0-1 }` |
@@ -228,6 +282,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/plinko` | Body: `{ amount, balls: 1-100, rows: 8, 12 o 16, risk: low, medium o high }` (`amount`: € por bola) |
 | POST 🔒 | `/api/gallina/start`, `/api/gallina/finish` | Empieza y termina una partida. Body de finish: `{ seed, flaps }` |
 | POST 🔒 | `/api/hilo`, `/api/hilo/guess` | Partida actual y respuesta. Body de guess: `{ round, higher }` |
+| POST 🔒 | `/api/quiz`, `/api/quiz/guess` | Pregunta actual y respuesta. Body: `{ mode: image o float }`, y en guess también `{ round, answer }` (posición de la opción) |
 | POST 🔒 | `/api/jackpot/deposit`, `/api/jackpot/withdraw` | Body de deposit: `{ uids }` |
 | GET | `/api/battles/:id` | Resumen de una batalla |
 | POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-5, bots, low, teams, token }` |
@@ -241,4 +296,4 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | GET 🛡️ | `/api/admin/cases/:id` | Skins, pesos e imagen de una caja personalizada |
 | PUT 🛡️ | `/api/admin/cases/:id` | Edita una caja personalizada. Body: el mismo que al crearla |
 | DELETE 🛡️ | `/api/admin/cases/:id` | Elimina una caja personalizada |
-| GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>`, `feed`, `chat`. Admite varios temas separados por comas |
+| GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>`, `feed`, `chat`, `world` (jefe, skin buscada y torneo). Admite varios temas separados por comas |

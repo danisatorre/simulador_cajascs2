@@ -13,10 +13,10 @@ const { action } = require('./lib/action');
 const economy = require('./lib/economy');
 const { account, sendAvatar } = require('./lib/account');
 const levels = require('./lib/levels');
-const { collectFarm, upgradeFarm } = require('./lib/farm');
 const { players, collection } = require('./lib/players');
 const contract = require('./lib/games/contract');
 const { addPlays, asPlayer } = require('./lib/feed');
+const { emit } = require('./lib/events');
 const { webPage, battlePage } = require('./lib/share');
 
 const PORT = process.env.PORT || 3000;
@@ -37,9 +37,17 @@ app.get('/api/live/:topic', live.handler);
 app.use('/api/account', account);
 app.get('/api/avatars/:id', sendAvatar);
 app.use('/api/players', players);
-app.use('/api/chat', require('./lib/chat'));
+app.use('/api/chat', require('./lib/chat').router);
+app.use('/api/notices', require('./lib/notices').router);
 app.use('/api/collection', collection);
 app.use('/api/store', require('./lib/store'));
+app.use('/api/market', require('./lib/market'));
+app.use('/api/albums', require('./lib/albums'));
+app.use('/api/hall', require('./lib/hall'));
+app.use('/api/clans', require('./lib/clans').router);
+app.use('/api/earn', require('./lib/earn')); // racha, misiones, trabajos y granja
+require('./lib/world'); // jefe, skin buscada y torneo
+app.use('/api/tournament', require('./lib/tournament').router);
 app.use('/api/inspect', require('./lib/inspect').router);
 app.use('/api/upgrader', require('./lib/games/upgrader'));
 app.use('/api/contract', contract.router);
@@ -49,6 +57,7 @@ app.use('/api/jackpot', require('./lib/games/jackpot'));
 app.use('/api/gallina', require('./lib/games/gallina'));
 app.use('/api/plinko', require('./lib/games/plinko'));
 app.use('/api/hilo', require('./lib/games/hilo'));
+app.use('/api/quiz', require('./lib/games/quiz'));
 app.use('/api/battles', require('./lib/games/battles').battles);
 app.use('/api/admin', require('./lib/admin'));
 
@@ -120,7 +129,9 @@ app.post('/api/cases/:id/open', action(async (req) => {
   await economy.addItems(userId, results);
   if (xp) await levels.addXp(userId, xp);
   const won = results.map(withPrice);
-  addPlays(asPlayer(req.user), won.map((item) => ({ game: box.name, item })), req.body?.quick === true ? 0 : OPENING + (count - 1) * OPENING_STEP);
+  const delay = req.body?.quick === true ? 0 : OPENING + (count - 1) * OPENING_STEP;
+  addPlays(asPlayer(req.user), won.map((item) => ({ game: box.name, item })), delay);
+  await emit(req.user, 'open', { items: won, cents: xp, paid: xp > 0, delay });
   return { results: won, price: boxPrice(box) };
 }));
 
@@ -144,12 +155,18 @@ app.post('/api/inventory/sell', action(async (req) => {
   const cents = economy.sumCents(chosen);
   await economy.removeItems(chosen);
   await economy.credit(userId, cents);
+  if (chosen.length) await emit(req.user, 'sell', { count: chosen.length });
   return { sold: chosen.length, total: economy.euros(cents) };
 }));
 
 // Saldo que dan los niveles
 app.post('/api/level/claim', action((req) => levels.claimLevels(req.user._id), { prices: false }));
 app.post('/api/level/daily', action((req) => levels.claimDaily(req.user._id), { prices: false }));
+app.post('/api/level/prestige', action(async (req) => {
+  const result = await levels.prestige(req.user._id);
+  await emit(req.user, 'prestige', result);
+  return result;
+}, { prices: false }));
 // Abre todas las cajas de nivel que estén listas
 app.post('/api/level/open-all', action(async (req) => {
   const userId = req.user._id;
@@ -162,12 +179,9 @@ app.post('/api/level/open-all', action(async (req) => {
   await economy.addItems(userId, results);
   const won = results.map(withPrice);
   addPlays(asPlayer(req.user), won.map((item, i) => ({ game: `Caja de nivel ${ready[i]}`, item })));
+  await emit(req.user, 'open', { items: won, cents: 0, paid: false });
   return { results: won };
 }));
-
-// Granja de criptos. Body de upgrade: { level }, el que se quiere comprar
-app.post('/api/farm/collect', action((req) => collectFarm(req.user._id), { prices: false }));
-app.post('/api/farm/upgrade', action((req) => upgradeFarm(req.user._id, req.body?.level), { prices: false }));
 
 // Pone a cero las estadísticas; el saldo, las skins y el nivel no cambian
 app.post('/api/stats/reset', action((req) => economy.resetStats(req.user._id), { prices: false }));

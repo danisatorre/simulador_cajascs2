@@ -9,7 +9,7 @@ export function level() {
     <div class="page-head">
       <div>
         <h1>Nivel <span id="lv"></span></h1>
-        <p>Subes de nivel jugando y nunca bajas: si lo pierdes todo, tu nivel te sigue dando saldo.</p>
+        <p>Subes de nivel jugando y solo bajas si haces prestigio: aunque lo pierdas todo, tu nivel te sigue dando saldo.</p>
       </div>
     </div>
     <section class="panel level-progress">
@@ -28,6 +28,12 @@ export function level() {
         <div class="level-amount" id="pending-amount"></div>
         <p class="muted">Se acumulan al subir de nivel, hasta el ${user.level.lastReward}. Puedes cobrarlas ya o dejarlas guardadas para cuando te quedes sin saldo.</p>
         <button class="btn primary" id="claim">Cobrar</button>
+      </section>
+      <section class="panel">
+        <h2>Prestigio</h2>
+        <div class="level-amount" id="prestige-count"></div>
+        <p class="muted" id="prestige-info"></p>
+        <button class="btn primary" id="prestige"></button>
       </section>
     </div>
     <div class="level-head">
@@ -61,6 +67,11 @@ export function level() {
     $('#daily').textContent = !lv.level ? 'Disponible desde el nivel 1' : wait ? `Disponible en ${clock(wait)}` : 'Cobrar';
     $('#pending-amount').textContent = euro(lv.pending);
     $('#claim').disabled = !lv.pending;
+
+    $('#prestige-count').textContent = `★ ${num(lv.prestige)}`;
+    $('#prestige-info').textContent = `Vuelve al nivel 0 a cambio de una estrella y de un ${Math.round(lv.prestigeBonus * 100)} % más para siempre en la paga diaria y en los trabajos (hasta ${lv.prestigeMax} veces). Las recompensas de nivel se ganan otra vez; las cajas de regalo, no.`;
+    $('#prestige').disabled = lv.level < lv.lastReward;
+    $('#prestige').textContent = lv.level < lv.lastReward ? `Desde el nivel ${lv.lastReward}` : 'Hacer prestigio';
 
     const ready = readyCases().length;
     $('#open-all').disabled = opening || !ready;
@@ -100,6 +111,15 @@ export function level() {
   };
   $('#daily').addEventListener('click', claim('/api/level/daily'));
   $('#claim').addEventListener('click', claim('/api/level/claim'));
+  $('#prestige').addEventListener('click', async (e) => {
+    if (!confirm(`Vas a volver del nivel ${num(user.level.level)} al 0. Tu paga diaria bajará a cero y las cajas de nivel se cerrarán hasta que vuelvas a subir. Tu saldo y tus skins no cambian. No se puede deshacer. ¿Seguro?`)) return;
+    await run(e.currentTarget, async () => {
+      const { count, account } = await post('/api/level/prestige');
+      setUser(account);
+      toast(`★ Prestigio ${num(count)}`, 'good');
+    });
+    if ($('#lv')) draw();
+  });
   $('#open-all').addEventListener('click', async (e) => {
     opening = true;
     await run(e.currentTarget, async () => {

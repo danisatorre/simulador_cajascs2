@@ -3,7 +3,7 @@ import { $, RARITY, esc, euro, fullName, priceText, gemBadge } from './core.js';
 import { onPanel } from './panels.js';
 
 const SIZE = 40;
-const ICONS = { Crash: '📈', Plinko: '🔻', Ruleta: '🎡', Bote: '💰', Batalla: '⚔️', Upgrader: '⬆️', 'Hi-Lo': '🃏', Gallina: '🐔' };
+const ICONS = { Crash: '📈', Plinko: '🔻', Ruleta: '🎡', Bote: '💰', Batalla: '⚔️', Upgrader: '⬆️', 'Hi-Lo': '🃏', Gallina: '🐔', Torneo: '🏆', 'Skin buscada': '🎯' };
 
 const list = $('#feed-list');
 const known = new Set();

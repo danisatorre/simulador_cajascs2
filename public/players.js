@@ -1,5 +1,5 @@
 // Perfil público de cada jugador, con su colección personal, y lista de jugadores
-import { $, app, esc, euro, num as count, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar, onLeave } from './core.js';
+import { $, app, esc, euro, num as count, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar, onLeave, stars } from './core.js';
 
 const PAGE = 300; // skins de la colección que se dibujan de una vez
 const link = (id) => `#/user/${id}`;
@@ -36,7 +36,7 @@ export async function players() {
         <span class="muted">${i + 1}</span>
         ${avatar(p)}
         <b>${esc(p.username)}</b>
-        <span class="pill">Nv. ${count(p.level)}</span>
+        <span class="pill">${stars(p.prestige)}Nv. ${count(p.level)}</span>
         <span class="muted">${count(p.count)} skins · ${count(p.saved)} en su colección</span>
       </a>`).join('') || '<p class="empty">Todavía no hay nadie con skins.</p>'}</div>`;
 }
@@ -52,7 +52,7 @@ export async function profile(id) {
       <div class="profile-head">
         ${avatar(data, 'big')}
         <div>
-        <h1>${mine ? 'Mi colección' : esc(data.username)}</h1>
+        <h1>${mine ? 'Mi colección' : esc(data.username)} ${data.clan ? `<span class="pill clan-tag" title="Clan ${esc(data.clan.name)}">${esc(data.clan.tag)}</span>` : ''}</h1>
         <p>${mine ? 'Todo el mundo puede verla. Las skins guardadas aquí no se pueden vender ni apostar.' : 'Colección personal'}</p>
         </div>
       </div>
@@ -63,11 +63,16 @@ export async function profile(id) {
       </div>
     </div>
     <div class="inv-stats" id="stats"></div>
+    <section class="panel badges-panel">
+      <h2>Logros <span class="muted">${data.achievements.filter((a) => a.at).length} / ${data.achievements.length}</span></h2>
+      <div class="badges">${[...data.achievements].sort((a, b) => Boolean(b.at) - Boolean(a.at)).map((a) => `
+        <div class="${a.at ? '' : 'locked'}" title="${a.at ? `Conseguido el ${new Date(a.at).toLocaleDateString('es-ES')}` : 'Sin conseguir'}"><i aria-hidden="true">${a.icon}</i><b>${esc(a.name)}</b><small>${esc(a.text)}</small></div>`).join('')}</div>
+    </section>
     <div class="item-grid" id="collection"></div>`;
 
   const draw = () => {
     $('#stats').innerHTML = [
-      [count(data.level), 'Nivel'],
+      [stars(data.prestige) + count(data.level), 'Nivel'],
       [count(data.inventory.count), 'Skins en total'],
       [euro(data.inventory.value), 'Valor del inventario'],
       [count(items.length), 'En la colección'],

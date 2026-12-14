@@ -80,6 +80,8 @@ export const freshCase = (id) => { boxCache.delete(id); return getCase(id); };
 export const avatar = ({ id, username, avatar: version }, cls = '') => (version
   ? `<img class="avatar ${cls}" src="/api/avatars/${id}?v=${version}" alt="">`
   : `<span class="avatar ${cls}" aria-hidden="true">${esc([...username][0].toUpperCase())}</span>`);
+// Prestigios, delante del nivel
+export const stars = (prestige) => (prestige ? `<span class="prestige" title="Prestigio ${num(prestige)}">★${num(prestige)}</span> ` : '');
 export let user = null; // { id, username, email, role, avatar, createdAt, balance, stats, inventoryCount, level, at }
 const userListeners = new Set();
 export function setUser(next) {
@@ -89,7 +91,7 @@ export function setUser(next) {
   $('#inv-count').hidden = !user;
   $('#nav-admin').hidden = user?.role !== 'admin';
   $('#account').innerHTML = user
-    ? `<a class="pill" href="#/level" title="Nivel y recompensas">Nv. ${num(user.level.level)}</a><a class="account-link" href="#/account" title="Mi cuenta">${avatar(user)}<span class="account-name">${esc(user.username)}</span></a><button class="btn ghost small" id="logout">Salir</button>`
+    ? `<a class="pill" href="#/level" title="Nivel y recompensas">${stars(user.level.prestige)}Nv. ${num(user.level.level)}</a><a class="account-link" href="#/account" title="Mi cuenta">${avatar(user)}<span class="account-name">${esc(user.username)}</span></a><button class="btn ghost small" id="logout">Salir</button>`
     : '<a class="btn primary small" href="#/login">Iniciar sesión</a>';
   if (user) {
     $('#balance span').textContent = euro(user.balance);
@@ -151,12 +153,12 @@ export function live(topic, fn) {
 }
 
 /* ---------- Avisos ---------- */
-export function toast(text, kind = '') {
+export function toast(text, kind = '', time = 4500) {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.textContent = text;
   $('#toasts').append(el);
-  setTimeout(() => el.remove(), 4500);
+  setTimeout(() => el.remove(), time);
 }
 export function showError(err) {
   if (err.status === 401) { setUser(null); goLogin(); } else toast(err.message, 'bad');
@@ -180,6 +182,11 @@ export const readyCases = () => (user ? user.level.cases.filter((c) => c.level <
 export function clock(ms) {
   const s = Math.ceil(ms / 1000);
   return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+// Para lo que puede durar varios días
+export function longClock(ms) {
+  const hours = Math.floor(ms / 3600000);
+  return hours >= 24 ? `${Math.floor(hours / 24)} d ${hours % 24} h` : clock(Math.max(0, ms));
 }
 
 /* ---------- Objetos ---------- */

@@ -707,6 +707,120 @@ button.slot:hover { border-color: var(--lose); }
 .admin-row > a { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .admin-row small { display: block; font-weight: 400; color: var(--muted); }
 
+/* ---------- Juegos y ganar saldo ---------- */
+.hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.hub-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; padding: 18px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); transition: background .2s, border-color .2s;
+}
+.hub-card:hover { background: var(--surface-2); border-color: #353a45; }
+.hub-card i { grid-row: 1 / 3; align-self: center; font-size: 30px; font-style: normal; }
+.hub-card span { color: var(--muted); font-size: 14px; }
+.pill.ready { background: var(--accent); color: #17130a; font-weight: 700; }
+.prestige { color: var(--gold); }
+.earn-streak, .earn-job { margin-bottom: 28px; }
+.streak-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.streak-days > div {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 88px; padding: 10px 4px;
+  text-align: center; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font-variant-numeric: tabular-nums;
+}
+.streak-days small { color: var(--muted); }
+.streak-days img { height: 34px; object-fit: contain; }
+.streak-days .done { opacity: .5; }
+.streak-days .now { border-color: var(--accent); opacity: 1; }
+.columns.earn { margin-bottom: 28px; }
+.mission { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.mission > div { flex: 1; min-width: 0; }
+.mission .level-bar { height: 6px; margin: 8px 0 4px; }
+.mission > .btn { min-width: 92px; }
+.mission.done { opacity: .6; }
+.earn .panel > p, .clan-sub + p { margin: -12px 0 12px; font-size: 14px; }
+.job-ranks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.job-ranks > div {
+  display: flex; flex-direction: column; align-items: center; padding: 12px 6px; text-align: center; font-size: 13px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+}
+.job-ranks i { font-size: 24px; font-style: normal; }
+.job-ranks .now { border-color: var(--accent); }
+.job-ranks .locked i { filter: grayscale(1); opacity: .5; }
+
+/* ---------- Quiz ---------- */
+.quiz { max-width: 760px; margin: 0 auto; text-align: center; }
+.quiz-stage { position: relative; height: min(380px, 48vh); border-radius: 12px; overflow: hidden; background: #111214; }
+.quiz-stage iframe { width: 100%; height: 100%; border: 0; }
+/* Del tamaño justo de la imagen, para que el punto de origen caiga donde dice el servidor */
+.quiz-zoom { height: 100%; aspect-ratio: 4 / 3; margin: 0 auto; transform: scale(3.6); transition: transform .5s var(--ease-out); }
+.quiz-zoom.full { transform: scale(.9); }
+#quiz-ask { margin: 16px 0; font-weight: 600; }
+.quiz-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 8px; }
+.quiz-options.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quiz-options .right { background: var(--win); color: #06170c; opacity: 1; }
+.quiz-options .wrong { background: var(--lose); opacity: 1; }
+
+/* ---------- Eventos ---------- */
+.boss {
+  display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: center; margin-bottom: 28px;
+  background: radial-gradient(60% 120% at 0% 50%, color-mix(in srgb, var(--covert) 22%, transparent), transparent), var(--surface);
+}
+.boss > img { width: 100%; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .6)); }
+.boss > img.dead { filter: grayscale(1) brightness(.5); }
+.boss h2 { font-size: 24px; margin: 0 0 10px; }
+.boss-life { position: relative; height: 26px; margin-bottom: 10px; border-radius: 8px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); }
+.boss-life i { display: block; height: 100%; background: var(--covert); transition: width .5s var(--ease-out); }
+.boss-life b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; }
+.boss p b { color: var(--text); }
+.ranking { margin-top: 12px; }
+.ranking > div { display: flex; align-items: center; gap: 12px; padding: 7px 8px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.ranking > div > span { width: 1.6em; color: var(--muted); }
+.ranking small { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking b { margin-left: auto; white-space: nowrap; }
+.ranking a:hover, .hall-by a:hover, .market-by a:hover { text-decoration: underline; }
+.ranking .me { background: color-mix(in srgb, var(--accent) 14%, transparent); border-radius: 6px; }
+.bounty { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 18px; align-items: start; }
+.bounty p, #tournament p { margin: 6px 0 14px; }
+.bounty p a, #tournament p a { color: var(--accent); }
+.hall-by, .market-by { position: relative; display: flex; gap: 8px; align-items: baseline; margin-top: auto; font-size: 12px; }
+.hall-by a, .market-by a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.hall-by time { color: var(--muted); white-space: nowrap; }
+.item.podium { border-color: var(--gold); box-shadow: 0 0 20px color-mix(in srgb, var(--gold) 30%, transparent); }
+
+/* ---------- Álbumes, logros y clanes ---------- */
+.item.missing > img { filter: grayscale(1) brightness(.6); }
+.item.missing { opacity: .65; }
+.case-card .level-bar { height: 6px; margin: auto 0 0; }
+.badges-panel { margin-bottom: 28px; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 8px; }
+.badges > div {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; padding: 10px 12px; font-size: 14px;
+  background: var(--bg); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 10px;
+}
+.badges i { grid-row: 1 / 3; align-self: center; font-size: 24px; font-style: normal; }
+.badges small { color: var(--muted); line-height: 1.3; }
+.badges .locked { border-color: var(--line); }
+.badges .locked i { filter: grayscale(1); opacity: .4; }
+.badges .locked b { color: var(--muted); }
+.pill.clan-tag { background: color-mix(in srgb, var(--milspec) 30%, var(--surface)); font-weight: 700; vertical-align: middle; }
+h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
+.clan-sub { margin-top: 28px; }
+#clans .panel > p + .btn { margin-top: 12px; }
+.clan-people > div { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.clan-people .account-link { flex: 1; }
+.form label.toggle.clan-open { flex-direction: row; align-items: center; }
+.war { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.war.done { opacity: .65; }
+.war:first-of-type { margin-top: 12px; }
+.war-sides { flex: 1 1 320px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-variant-numeric: tabular-nums; }
+.war-sides span { color: var(--accent); }
+#war-form { margin-top: 16px; }
+.chat-row.notice p { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-size: 13px; }
+@media (max-width: 720px) {
+  .streak-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .job-ranks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .boss, .bounty { grid-template-columns: minmax(0, 1fr); }
+  .boss > img { max-width: 180px; margin: 0 auto; }
+  .bounty .item { max-width: 220px; }
+}
+
 /* Cinco columnas no caben bien: tres arriba y dos abajo */
 @media (min-width: 1131px) and (max-width: 1350px) {
   .battle-cols.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
