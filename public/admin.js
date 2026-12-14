@@ -1,6 +1,6 @@
 // Administración: cajas personalizadas y rol de los usuarios. El servidor comprueba
 // el rol en cada petición; aquí solo se evita enseñar la vista a los demás.
-import { $, app, RARITY, esc, euro, percent, api, post, send, user, goLogin, load, toast, run, showError, itemCard, avatar } from './core.js';
+import { $, app, RARITY, esc, euro, num, percent, api, post, send, user, goLogin, load, toast, run, showError, itemCard, avatar } from './core.js';
 
 const TYPING = 250; // ms sin escribir antes de buscar
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -205,7 +205,7 @@ export async function admin() {
     $('#users').innerHTML = rows.map((u) => `
       <div class="admin-row">
         ${avatar(u)}
-        <a href="#/user/${esc(u.id)}">${esc(u.username)}<small>Nv. ${u.level} · desde el ${new Date(u.createdAt).toLocaleDateString('es-ES')}</small></a>
+        <a href="#/user/${esc(u.id)}">${esc(u.username)}<small>Nv. ${num(u.level)} · desde el ${new Date(u.createdAt).toLocaleDateString('es-ES')}</small></a>
         ${u.role === 'admin' ? '<span class="pill">Admin</span>' : `<button class="btn ghost small" data-grant="${esc(u.id)}">Hacer admin</button>`}
       </div>`).join('') || '<p class="muted">No hay usuarios que coincidan.</p>';
   });

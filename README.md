@@ -109,7 +109,7 @@ Salvo los contratos y la granja, nada devuelve de media más de lo que cuesta, p
 - Caja de agentes y caja souvenir: no existen en el juego, donde los agentes se conseguían con misiones y los souvenir salen de
   un paquete por mapa y torneo. Cada grado es 5 veces más raro que el anterior, como en las colecciones.
 - Niveles (`lib/levels.js`): 1 XP por céntimo gastado o apostado (el bote y los contratos no cuentan). Las cajas gratis no dan
-  experiencia. El nivel n se alcanza con 100·n² XP, hasta el 150. Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
+  experiencia. El nivel n se alcanza con 100·n² XP, hasta el 1.000.000 (`MAX_LEVEL`). Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
   sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel.
 - Cajas de nivel (`lib/levelcases.js`): el premio máximo va de 15 € (nivel 5) a 2000 € (nivel 150). El contenido se elige
   con los precios del momento, así que cambia con ellos y nunca supera ese máximo. Para usarlas en una batalla contra

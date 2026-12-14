@@ -1,5 +1,5 @@
 // Datos de la cuenta: foto, nombre y contraseña
-import { $, app, esc, euro, api, post, user, setUser, goLogin, toast, run, showError, avatar } from './core.js';
+import { $, app, esc, euro, num, api, post, user, setUser, goLogin, toast, run, showError, avatar } from './core.js';
 
 const SIDE = 256;
 // Recorta la imagen al cuadrado central y la reduce
@@ -62,7 +62,7 @@ export function account() {
           <dt>Correo</dt><dd>${esc(user.email)}</dd>
           <dt>Cuenta creada</dt><dd>${new Date(user.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
           <dt>Saldo</dt><dd>${euro(user.balance)}</dd>
-          <dt>Nivel</dt><dd><a href="#/level">${user.level.level}</a></dd>
+          <dt>Nivel</dt><dd><a href="#/level">${num(user.level.level)}</a></dd>
           <dt>Skins en el inventario</dt><dd><a href="#/inventory">${user.inventoryCount}</a></dd>
           <dt>Perfil público</dt><dd><a href="#/collection">Ver mi colección</a></dd>
         </dl>

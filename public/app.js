@@ -1,6 +1,6 @@
 /* Simulador de cajas CS2 — vistas principales y navegación */
 import {
-  $, app, RARITY, rarityLabel, esc, euro, percent, sleep, prefs, savePrefs, revealSound, bestOf, api, post, freshCase,
+  $, app, RARITY, rarityLabel, esc, euro, num, percent, sleep, prefs, savePrefs, revealSound, bestOf, api, post, freshCase,
   user, setUser, refreshUser, goLogin, leaveLogin, leaveView, load, onUser, every, toast, showError, run,
   itemCard, totalPrice, showReveal, closeModal, boxImage, waitOf, readyCases, clock,
 } from './core.js';
@@ -106,7 +106,7 @@ async function home() {
   $('#sort').value = filters.sort;
   onUser(() => {
     const ready = readyCases().length + (user ? user.level.gifts.reduce((s, g) => s + g.available, 0) : 0);
-    $('#level-info').textContent = ready ? `Tienes ${ready === 1 ? 'una lista' : `${ready} listas`} para abrir gratis.` : 'Gratis desde el nivel 5, y mejores cuanto más subes.';
+    $('#level-info').textContent = ready ? `Tienes ${ready === 1 ? 'una lista' : `${num(ready)} listas`} para abrir gratis.` : 'Gratis desde el nivel 5, y mejores cuanto más subes.';
     $('#farm-status').textContent = farmReady() ? 'Está llena: recoge para que siga produciendo.' : user?.farm.level ? `Produciendo ${euro(user.farm.levels[user.farm.level - 1].daily)} al día.` : 'Págala una vez y te dará saldo cada día.';
   });
 
@@ -199,7 +199,7 @@ async function casePage(id) {
     const n = howMany();
     giftBtn.hidden = !gifts();
     giftBtn.disabled = busy;
-    giftBtn.textContent = `Abrir ${Math.min(n, gifts())} gratis · ${gifts() === 1 ? 'queda 1' : `quedan ${gifts()}`}`;
+    giftBtn.textContent = `Abrir ${Math.min(n, gifts())} gratis · ${gifts() === 1 ? 'queda 1' : `quedan ${num(gifts())}`}`;
     openBtn.disabled = busy || box.price == null;
     if (!user) openBtn.textContent = 'Inicia sesión para abrir';
     else if (isLevel) {

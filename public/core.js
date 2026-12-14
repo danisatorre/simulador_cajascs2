@@ -3,6 +3,8 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 export const app = $('#app');
 const euroFormat = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 export const euro = (n) => euroFormat.format(n);
+const numFormat = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
+export const num = (n) => numFormat.format(n); // 1.000.000
 export const percent = (p) => `${(p * 100).toLocaleString('es-ES', { maximumFractionDigits: p < 0.01 ? 3 : 2 })} %`;
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -81,13 +83,13 @@ export const avatar = ({ id, username, avatar: version }, cls = '') => (version
 export let user = null; // { id, username, email, role, avatar, createdAt, balance, stats, inventoryCount, level, at }
 const userListeners = new Set();
 export function setUser(next) {
-  if (user && user.id === next?.id && next.level.level > user.level.level) toast(`¡Has subido al nivel ${next.level.level}!`, 'good');
+  if (user && user.id === next?.id && next.level.level > user.level.level) toast(`¡Has subido al nivel ${num(next.level.level)}!`, 'good');
   user = next && { ...next, at: Date.now() };
   $('#balance').hidden = !user;
   $('#inv-count').hidden = !user;
   $('#nav-admin').hidden = user?.role !== 'admin';
   $('#account').innerHTML = user
-    ? `<a class="pill" href="#/level" title="Nivel y recompensas">Nv. ${user.level.level}</a><a class="account-link" href="#/account" title="Mi cuenta">${avatar(user)}<span class="account-name">${esc(user.username)}</span></a><button class="btn ghost small" id="logout">Salir</button>`
+    ? `<a class="pill" href="#/level" title="Nivel y recompensas">Nv. ${num(user.level.level)}</a><a class="account-link" href="#/account" title="Mi cuenta">${avatar(user)}<span class="account-name">${esc(user.username)}</span></a><button class="btn ghost small" id="logout">Salir</button>`
     : '<a class="btn primary small" href="#/login">Iniciar sesión</a>';
   if (user) {
     $('#balance span').textContent = euro(user.balance);

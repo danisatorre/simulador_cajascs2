@@ -1,7 +1,6 @@
 // Perfil público de cada jugador, con su colección personal, y lista de jugadores
-import { $, app, esc, euro, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar, onLeave } from './core.js';
+import { $, app, esc, euro, num as count, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar, onLeave } from './core.js';
 
-const count = (n) => n.toLocaleString('es-ES');
 const PAGE = 300; // skins de la colección que se dibujan de una vez
 const link = (id) => `#/user/${id}`;
 
@@ -37,7 +36,7 @@ export async function players() {
         <span class="muted">${i + 1}</span>
         ${avatar(p)}
         <b>${esc(p.username)}</b>
-        <span class="pill">Nv. ${p.level}</span>
+        <span class="pill">Nv. ${count(p.level)}</span>
         <span class="muted">${count(p.count)} skins · ${count(p.saved)} en su colección</span>
       </a>`).join('') || '<p class="empty">Todavía no hay nadie con skins.</p>'}</div>`;
 }
@@ -68,7 +67,7 @@ export async function profile(id) {
 
   const draw = () => {
     $('#stats').innerHTML = [
-      [data.level, 'Nivel'],
+      [count(data.level), 'Nivel'],
       [count(data.inventory.count), 'Skins en total'],
       [euro(data.inventory.value), 'Valor del inventario'],
       [count(items.length), 'En la colección'],

@@ -1,9 +1,7 @@
 // Nivel del usuario y saldo que da
 import {
-  $, app, esc, euro, post, user, setUser, goLogin, onUser, every, toast, run, boxImage, waitOf, readyCases, clock, showReveal, revealSound, bestOf,
+  $, app, esc, euro, num, post, user, setUser, goLogin, onUser, every, toast, run, boxImage, waitOf, readyCases, clock, showReveal, revealSound, bestOf,
 } from './core.js';
-
-const num = (n) => n.toLocaleString('es-ES');
 
 export function level() {
   if (!user) { goLogin(); return; }
@@ -52,10 +50,10 @@ export function level() {
     if (!user) return;
     const lv = user.level;
     const wait = Math.max(0, lv.daily.nextIn - (Date.now() - user.at));
-    $('#lv').textContent = lv.level;
+    $('#lv').textContent = num(lv.level);
     $('#lv-bar').style.width = `${lv.to ? ((lv.xp - lv.from) / (lv.to - lv.from)) * 100 : 100}%`;
     $('#lv-next').textContent = lv.to
-      ? `${num(lv.xp)} / ${num(lv.to)} XP · al llegar al nivel ${lv.level + 1} ganas ${euro(lv.nextReward)}`
+      ? `${num(lv.xp)} / ${num(lv.to)} XP · al llegar al nivel ${num(lv.level + 1)} ganas ${euro(lv.nextReward)}`
       : `${num(lv.xp)} XP · has llegado al nivel máximo`;
     $('#daily-amount').textContent = euro(lv.daily.amount);
     $('#daily-info').textContent = `${euro(lv.daily.perLevel)} por cada nivel, una vez cada 24 horas.`;
@@ -87,8 +85,8 @@ export function level() {
       <a class="case-card ${g.available ? '' : 'off'}" href="#/case/${g.id}">
         ${boxImage(g)}
         <div class="name">${esc(g.name)}</div>
-        <div class="price">${g.available === 1 ? '1 gratis' : `${g.available} gratis`}</div>
-        <div class="meta"><span>Cada ${g.every} niveles</span><span>${g.nextAt ? `Próxima: nivel ${g.nextAt}` : ''}</span></div>
+        <div class="price">${g.available === 1 ? '1 gratis' : `${num(g.available)} gratis`}</div>
+        <div class="meta"><span>Cada ${g.every} niveles</span><span>${g.nextAt ? `Próxima: nivel ${num(g.nextAt)}` : ''}</span></div>
       </a>`).join('');
     if (gifts !== drawnGifts) { drawnGifts = gifts; $('#gifts').innerHTML = gifts; }
   };
