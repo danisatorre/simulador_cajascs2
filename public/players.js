@@ -1,9 +1,31 @@
 // Perfil público de cada jugador, con su colección personal, y lista de jugadores
-import { $, app, esc, euro, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar } from './core.js';
+import { $, app, esc, euro, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar, onLeave } from './core.js';
 
 const count = (n) => n.toLocaleString('es-ES');
 const PAGE = 300; // skins de la colección que se dibujan de una vez
 const link = (id) => `#/user/${id}`;
+
+// Vídeo a pantalla completa encima de la web. Se cierra con el botón, con Esc o al cambiar de vista
+function playVideo(id) {
+  const box = document.createElement('div');
+  box.className = 'video';
+  // YouTube exige saber desde qué web se incrusta (referrerpolicy)
+  box.innerHTML = `
+    <iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0" title="Vídeo"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <button class="btn ghost small">Cerrar</button>`;
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const close = () => {
+    box.remove();
+    document.body.classList.remove('no-scroll');
+    document.removeEventListener('keydown', onKey);
+  };
+  $('button', box).addEventListener('click', close);
+  document.addEventListener('keydown', onKey);
+  onLeave(close);
+  document.body.classList.add('no-scroll');
+  document.body.append(box);
+}
 
 export async function players() {
   app.innerHTML = '<p class="empty">Cargando jugadores…</p>';
@@ -36,7 +58,7 @@ export async function profile(id) {
         </div>
       </div>
       <div class="toolbar">
-        ${mine ? '<a class="btn primary" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener">Retirar inventario a mi cuenta de steam</a>' : ''}
+        ${mine ? '<button class="btn primary" id="withdraw">Retirar inventario a mi cuenta de steam</button>' : ''}
         ${mine ? '<button class="btn ghost" id="share">Copiar enlace</button>' : ''}
         <a class="btn ghost" href="#/players">Ver jugadores</a>
       </div>
@@ -68,6 +90,7 @@ export async function profile(id) {
       if ($('#collection')) draw();
     });
   });
+  $('#withdraw')?.addEventListener('click', () => playVideo('dQw4w9WgXcQ'));
   $('#share')?.addEventListener('click', async () => {
     const url = new URL(link(data.id), location.href).href;
     try { await navigator.clipboard.writeText(url); toast('Enlace copiado', 'good'); } catch { toast(url); }

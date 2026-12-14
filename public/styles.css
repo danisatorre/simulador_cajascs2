@@ -556,6 +556,10 @@ button.slot:hover { border-color: var(--lose); }
 .account-data a { color: var(--accent); }
 .profile-head { display: flex; align-items: center; gap: 18px; }
 
+.video { position: fixed; inset: 0; z-index: 70; background: #000; }
+.video iframe { display: block; width: 100%; height: 100%; border: 0; }
+.video .btn { position: absolute; top: 72px; right: 16px; }
+
 /* ---------- Cajas de nivel ---------- */
 .level-box { position: relative; display: block; flex: none; }
 .level-box i {
