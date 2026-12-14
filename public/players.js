@@ -36,6 +36,7 @@ export async function profile(id) {
         </div>
       </div>
       <div class="toolbar">
+        ${mine ? '<a class="btn primary" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener">Retirar inventario a mi cuenta de steam</a>' : ''}
         ${mine ? '<button class="btn ghost" id="share">Copiar enlace</button>' : ''}
         <a class="btn ghost" href="#/players">Ver jugadores</a>
       </div>
