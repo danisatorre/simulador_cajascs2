@@ -36,6 +36,7 @@ app.get('/api/live/:topic', live.handler);
 app.use('/api/account', account);
 app.get('/api/avatars/:id', sendAvatar);
 app.use('/api/players', players);
+app.use('/api/chat', require('./lib/chat'));
 app.use('/api/collection', collection);
 app.use('/api/upgrader', require('./lib/games/upgrader'));
 app.use('/api/contract', contract.router);

@@ -43,6 +43,20 @@
     <main id="app" class="container"></main>
   </div>
 
+  <div class="chat">
+    <section class="chat-panel" id="chat-panel" aria-label="Chat entre jugadores" hidden>
+      <header><h2>Chat</h2><button class="btn ghost small" id="chat-close">Ocultar</button></header>
+      <div class="chat-list" id="chat-list" role="log" tabindex="0"></div>
+      <p class="muted" id="chat-empty">Todavía no hay mensajes. Escribe el primero.</p>
+      <form id="chat-form" hidden>
+        <input class="input" id="chat-input" maxlength="300" placeholder="Escribe un mensaje…" aria-label="Mensaje" autocomplete="off" enterkeyhint="send">
+        <button class="btn primary small">Enviar</button>
+      </form>
+      <p class="muted" id="chat-login"><a href="#/login">Inicia sesión</a> para escribir.</p>
+    </section>
+    <button class="btn chat-toggle" id="chat-toggle" aria-label="Chat" aria-expanded="false" aria-controls="chat-panel"><span aria-hidden="true">💬</span> Chat <span class="chat-unread" id="chat-unread" hidden></span></button>
+  </div>
+
   <div id="modal" class="modal" hidden>
     <div class="modal-backdrop" data-close></div>
     <div class="modal-body">

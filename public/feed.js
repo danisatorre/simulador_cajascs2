@@ -1,8 +1,8 @@
 // Panel de la izquierda: lo que saca cada usuario en el momento, en todas las vistas
 import { $, RARITY, esc, euro, fullName, priceText } from './core.js';
+import { onPanel } from './panels.js';
 
 const SIZE = 40;
-const RETRY = 5000;
 const ICONS = { Crash: '📈', Plinko: '🔻', Ruleta: '🎡', Bote: '💰', Batalla: '⚔️', Upgrader: '⬆️', 'Hi-Lo': '🃏', Gallina: '🐔' };
 
 const list = $('#feed-list');
@@ -35,19 +35,4 @@ function draw(entries) {
   $('#feed-empty').hidden = list.children.length > 0;
 }
 
-// Sin HTTP/2 el navegador solo admite 6 conexiones por web entre todas las pestañas:
-// las que no se ven cierran la suya.
-let source = null;
-let retry;
-function connect() {
-  clearTimeout(retry);
-  source?.close();
-  source = null;
-  if (document.hidden) return;
-  source = new EventSource('/api/live/feed');
-  source.onmessage = (e) => draw(JSON.parse(e.data));
-  // Los cortes los reintenta solo el navegador, pero no las respuestas de error
-  source.onerror = () => { if (source?.readyState === EventSource.CLOSED) retry = setTimeout(connect, RETRY); };
-}
-document.addEventListener('visibilitychange', connect);
-connect();
+onPanel('feed', draw);

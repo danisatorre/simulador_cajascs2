@@ -22,7 +22,7 @@ export const bestOf = (items) => items.reduce((a, b) => (RARITY[b.rarity].rank >
 
 /* ---------- Preferencias (se guardan en el navegador) ---------- */
 const PREFS = 'cs2sim.prefs';
-export const prefs = { quick: false, sound: true, count: 1 };
+export const prefs = { quick: false, sound: true, count: 1, chat: false };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS))); } catch { /* sin almacenamiento */ }
 export const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch { /* sin almacenamiento */ } };
 
@@ -128,10 +128,14 @@ export async function load(promise) {
   if (result.error) throw result.error;
   return result.value;
 }
-export function onUser(fn) {
+// Avisa cada vez que cambia la cuenta: onUser mientras dure la vista, watchUser siempre
+export function watchUser(fn) {
   userListeners.add(fn);
-  onLeave(() => userListeners.delete(fn));
   fn();
+}
+export function onUser(fn) {
+  onLeave(() => userListeners.delete(fn));
+  watchUser(fn);
 }
 export function every(ms, fn) {
   const t = setInterval(fn, ms);

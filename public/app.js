@@ -19,6 +19,8 @@ import { level } from './level.js';
 import { players, profile, collection } from './players.js';
 import { admin } from './admin.js';
 import './feed.js';
+import './chat.js';
+import { startPanels } from './panels.js';
 
 function formatDate(d) {
   if (!d) return 'Nueva';
@@ -450,6 +452,7 @@ async function route() {
 const invited = location.pathname.match(/^\/battle\/([\w-]+)\/?$/);
 if (invited) history.replaceState(null, '', `/#/battle/${invited[1]}`);
 window.addEventListener('hashchange', route);
+startPanels();
 
 // Si falla (p. ej. base de datos caída) se puede seguir viendo las cajas
 api('/api/auth/me').catch(() => ({ user: null })).then((data) => {

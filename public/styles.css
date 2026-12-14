@@ -85,6 +85,35 @@ img { display: block; max-width: 100%; }
 .feed-row.gold .feed-text em { font-size: 18px; }
 @keyframes gold-glow { 50% { box-shadow: 0 0 34px color-mix(in srgb, var(--gold) 90%, transparent); } }
 
+/* ---------- Chat ---------- */
+/* Por encima del contenido, pero por debajo del juego ampliado y de las ventanas */
+.chat { --up: 18px; position: fixed; right: 18px; bottom: var(--up); z-index: 30; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; pointer-events: none; }
+.chat > * { pointer-events: auto; }
+/* Deja sitio a la barra de vender del inventario */
+body:has(.sell-bar:not([hidden])) .chat { --up: 92px; }
+.chat-toggle { background: var(--surface-2); border: 1px solid var(--line); border-radius: 99px; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+.chat-toggle:hover { background: var(--line); }
+.chat-unread { min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--accent); color: #17130a; font-size: 12px; line-height: 20px; }
+.chat-panel {
+  display: flex; flex-direction: column; width: min(340px, calc(100vw - 36px)); height: min(460px, calc(100vh - 172px - var(--up))); height: min(460px, calc(100dvh - 172px - var(--up)));
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .6); animation: rise .25s var(--ease-out);
+}
+.chat-panel header { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 10px 16px; border-bottom: 1px solid var(--line); }
+.chat-panel h2 { margin: 0; font-size: 15px; }
+.chat-list { flex: 1; min-height: 0; padding: 12px 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.chat-row { margin-bottom: 10px; font-size: 14px; line-height: 1.4; overflow: hidden; }
+.chat-row a { font-weight: 600; }
+.chat-row a:hover { text-decoration: underline; }
+.chat-row.mine a { color: var(--accent); }
+.chat-row time { color: var(--muted); font-size: 11px; }
+.chat-row p { overflow-wrap: anywhere; }
+.chat-panel > p { padding: 12px 16px; font-size: 13px; }
+#chat-login { border-top: 1px solid var(--line); }
+#chat-login a { color: var(--text); text-decoration: underline; }
+#chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+#chat-form .input { flex: 1; min-width: 0; padding: 8px 12px; background: var(--bg); font-size: 16px; }
+
 /* ---------- Topbar ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 20;
@@ -318,6 +347,7 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 .inv-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
 
 .footer { text-align: center; color: var(--muted); font-size: 12px; padding: 24px 20px 32px; }
+@media (max-width: 1130px) { .footer { padding-bottom: 80px; } } /* que no lo tape el botón del chat */
 
 /* ---------- Animations ---------- */
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -667,6 +697,7 @@ button.slot:hover { border-color: var(--lose); }
 }
 
 @media (max-width: 720px) {
+  body:has(.sell-bar:not([hidden])) .chat { --up: 194px; }
   .battle-cols .reels { top: 112px; }
   .battle-teams .panel { flex-direction: column; gap: 0; }
   .hilo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

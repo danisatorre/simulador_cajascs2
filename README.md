@@ -42,6 +42,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
   botón, a los precios del momento, hasta que se borra (24 horas).
 - Panel **En directo** a la izquierda de todas las vistas (en pantallas estrechas, arriba) con lo que saca cada usuario en
   el momento. Guarda las últimas 40 jugadas en memoria (`lib/feed.js`).
+- **Chat** entre jugadores en un desplegable abajo a la derecha, en todas las vistas. Todos pueden leerlo, pero para escribir
+  hay que iniciar sesión. Guarda los últimos 50 mensajes en memoria (`lib/chat.js`) y limita los que se envían seguidos.
 - **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
   Se puede ampliar para que ocupe toda la web.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
@@ -168,6 +170,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | GET | `/api/players/:id` | Perfil público: nivel, tamaño del inventario y colección |
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |
 | POST 🔒 | `/api/stats/reset` | Pone a cero las estadísticas (cajas abiertas y gastado) |
+| POST 🔒 | `/api/chat` | Envía un mensaje al chat. Body: `{ text }` (máximo 300 caracteres) |
 | GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |
 | POST 🔒 | `/api/upgrader` | Body: `{ uids, target: { id, stattrak, wearShort }, offset: 0-1 }` |
 | POST 🔒 | `/api/contract/preview`, `/api/contract` | Body: `{ uids }` |
@@ -179,7 +182,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/hilo`, `/api/hilo/guess` | Partida actual y respuesta. Body de guess: `{ round, higher }` |
 | POST 🔒 | `/api/jackpot/deposit`, `/api/jackpot/withdraw` | Body de deposit: `{ uids }` |
 | GET | `/api/battles/:id` | Resumen de una batalla |
-| POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4, bots, low, teams, token }` |
+| POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-5, bots, low, teams, token }` |
 | POST 🔒 | `/api/battles/:id/join`, `/api/battles/:id/leave` | Entrar o salir. Body de join en las de equipos: `{ team: 0 o 1 }` |
 | POST 🔒 | `/api/battles/:id/bot` | Pone un bot en un hueco; solo quien la creó. Body: `{ seat }` |
 | POST 🔒 | `/api/battles/:id/recreate` | Crea otra batalla igual que una terminada o cancelada. Devuelve su `id` |
@@ -190,4 +193,4 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | GET 🛡️ | `/api/admin/cases/:id` | Skins, pesos e imagen de una caja personalizada |
 | PUT 🛡️ | `/api/admin/cases/:id` | Edita una caja personalizada. Body: el mismo que al crearla |
 | DELETE 🛡️ | `/api/admin/cases/:id` | Elimina una caja personalizada |
-| GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>`, `feed` |
+| GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>`, `feed`, `chat`. Admite varios temas separados por comas |
