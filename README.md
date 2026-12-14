@@ -37,7 +37,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
   experiencia.
 - Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta, bote y batallas de cajas (contra
   usuarios o bots, con las cajas que se quiera).
-- Batallas de 2 a 4 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
+- Batallas de 2 a 5 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
   enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
   botón, a los precios del momento, hasta que se borra (24 horas).
 - Panel **En directo** a la izquierda de todas las vistas (en pantallas estrechas, arriba) con lo que saca cada usuario en

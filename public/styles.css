@@ -627,6 +627,11 @@ button.slot:hover { border-color: var(--lose); }
 .admin-row > a { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .admin-row small { display: block; font-weight: 400; color: var(--muted); }
 
+/* Cinco columnas no caben bien: tres arriba y dos abajo */
+@media (min-width: 1131px) and (max-width: 1350px) {
+  .battle-cols.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 /* 900px de contenido más el panel de la izquierda */
 @media (max-width: 1130px) {
   .columns, .columns.crash, .columns.plinko { grid-template-columns: minmax(0, 1fr); }

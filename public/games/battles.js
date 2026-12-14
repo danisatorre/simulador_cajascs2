@@ -53,7 +53,7 @@ export async function battles(from) {
       </section>
       <section class="panel sticky">
         <h2>Crear batalla</h2>
-        <div class="seg" id="seats">${[2, 3, 4].map((n) => `<button data-n="${n}" class="${n === 2 ? 'active' : ''}">${n} jugadores</button>`).join('')}<button data-n="4" data-teams="1">2 vs 2</button></div>
+        <div class="seg" id="seats">${[2, 3, 4, 5].map((n) => `<button data-n="${n}" class="${n === 2 ? 'active' : ''}">${n} jugadores</button>`).join('')}<button data-n="4" data-teams="1">2 vs 2</button></div>
         <div class="seg" id="rivals"><button data-bots="" class="active">Contra usuarios</button><button data-bots="1">Contra bots</button></div>
         <div class="seg" id="goal-mode"><button data-low="" class="active">Gana quien más saca</button><button data-low="1">Gana quien menos saca</button></div>
         <label class="toggle battle-token"><input type="checkbox" id="token"><img src="${esc(TOKEN.image)}" alt=""><span><b>Token dorado · precio ×1,3</b><small id="token-info"></small></span></label>
@@ -192,7 +192,7 @@ export async function battle(id) {
       <div class="panel invite" id="invite" hidden></div>
       ${boxesStrip(b.boxes)}
       ${b.teams ? `<div class="battle-teams">${TEAMS.map((t) => `<section class="panel" data-team-col="${t}"><b>Equipo ${t + 1}</b><span data-team-total>${euro(0)}</span></section>`).join('<i>vs</i>')}</div>` : ''}
-      <div class="battle-cols" style="--n:${b.seats}">${Array.from({ length: b.seats }, (_, i) => `
+      <div class="battle-cols${b.seats === 5 ? ' five' : ''}" style="--n:${b.seats}">${Array.from({ length: b.seats }, (_, i) => `
         <section class="panel" data-col="${i}">
           <header><b>${playerAt(b, i) ? esc(playerAt(b, i)) : '<span class="muted">Esperando…</span>'}</b><span data-total>${euro(0)}</span></header>
           <div class="reels multi"><div class="reel"></div></div>
