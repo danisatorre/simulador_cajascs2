@@ -46,6 +46,12 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
 - **Administración** (`#/admin`): los usuarios con rol `admin` crean y eliminan cajas personalizadas y dan el rol a otros.
 
+## Tarjeta al compartir
+
+Al compartir la web en WhatsApp, Discord, etc. sale una tarjeta con su logo (`public/share.jpg`), y en las invitaciones a
+batallas, otra con dos espadas (`public/share-battle.jpg`) y los datos de la batalla. Se generan en `lib/share.js` y necesitan
+que `PUBLIC_URL` sea la dirección pública de la web.
+
 ## Administradores
 
 Cada usuario tiene en la base de datos un campo `role`, que es `client` por defecto. El primer administrador se crea desde

@@ -16,6 +16,7 @@ const levels = require('./lib/levels');
 const { players, collection } = require('./lib/players');
 const contract = require('./lib/games/contract');
 const { addPlays, asPlayer } = require('./lib/feed');
+const { webPage, battlePage } = require('./lib/share');
 
 const PORT = process.env.PORT || 3000;
 // Lo que tarda en parar la ruleta de una caja, y cada una de las siguientes (public/app.js)
@@ -27,7 +28,8 @@ const app = express();
 app.set('trust proxy', 'loopback, uniquelocal');
 app.use(express.json({ limit: '1mb' })); // en el upgrader se puede apostar el inventario entero
 // maxAge 0: el navegador pregunta siempre si hay versión nueva (304 si no la hay)
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
+// index: false porque a index.html hay que ponerle la tarjeta para compartir (lib/share.js)
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0, index: false }));
 
 app.use('/api/auth', auth.router);
 app.get('/api/live/:topic', live.handler);
@@ -162,8 +164,10 @@ app.post('/api/level/open-all', action(async (req) => {
 // Pone a cero las estadísticas; el saldo, las skins y el nivel no cambian
 app.post('/api/stats/reset', action((req) => economy.resetStats(req.user._id), { prices: false }));
 
+// Enlace de invitación a una batalla
+app.get('/battle/:id', battlePage);
 // SPA: cualquier otra ruta devuelve index.html
-app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get(/^\/(?!api\/).*/, webPage);
 
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
