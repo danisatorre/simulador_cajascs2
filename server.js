@@ -39,6 +39,7 @@ app.use('/api/players', players);
 app.use('/api/chat', require('./lib/chat'));
 app.use('/api/collection', collection);
 app.use('/api/store', require('./lib/store'));
+app.use('/api/inspect', require('./lib/inspect').router);
 app.use('/api/upgrader', require('./lib/games/upgrader'));
 app.use('/api/contract', contract.router);
 app.use('/api/roulette', require('./lib/games/roulette'));

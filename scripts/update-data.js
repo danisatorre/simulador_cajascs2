@@ -47,10 +47,14 @@ async function main() {
   const skinInfo = new Map(skins.map((s) => [s.id, s]));
   const stickerInfo = new Map(stickers.map((s) => [s.id, s]));
   const items = {};
+  // Números de arma y de acabado dentro del juego, para verlos en 3D y en CS2 (lib/inspect.js)
+  const game = {};
+  const skinNumbers = (info) => [info.weapon.weapon_id, ...(info.paint_index == null ? [] : [Number(info.paint_index)])];
 
   const addSkin = (it, rare) => {
     const info = skinInfo.get(it.id);
     const vanilla = it.paint_index == null; // cuchillo sin pintura
+    if (info) game[it.id] = skinNumbers(info);
     items[it.id] = {
       name: it.name,
       rarity: rare ? 'gold' : rarityOf(it),
@@ -74,6 +78,7 @@ async function main() {
   const addSouvenir = (it) => {
     const info = skinInfo.get(it.id);
     const id = `souvenir-${it.id}`;
+    if (info) game[id] = skinNumbers(info);
     items[id] = {
       name: it.name,
       rarity: rarityOf(it),
@@ -85,6 +90,7 @@ async function main() {
     return id;
   };
   const addAgent = (it) => {
+    game[it.id] = [Number(it.def_index)];
     items[it.id] = { type: 'agent', name: it.name, rarity: rarityOf(it), image: shortImage(it.image) };
     return it.id;
   };
@@ -136,7 +142,7 @@ async function main() {
   ].sort((a, b) => (b.date || '9999').localeCompare(a.date || '9999'));
 
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, JSON.stringify({ imageBase: IMG, items, boxes }));
+  fs.writeFileSync(OUT, JSON.stringify({ imageBase: IMG, items, game, boxes }));
   const count = (kind) => boxes.filter((b) => b.kind === kind).length;
   console.log(`OK: ${count('case')} cajas, ${count('collection')} colecciones, ${count('capsule')} cápsulas, ${count('special')} especiales, ${Object.keys(items).length} objetos → ${OUT}`);
 }

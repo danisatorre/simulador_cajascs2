@@ -201,8 +201,20 @@ function rangeText(range) {
   return min === max ? euro(min) : `${euro(min)} – ${euro(max)}`;
 }
 
+// Botón que abre la ventana con el 3D (viewer.js). Sin float se ve un ejemplo.
+const viewButton = (it, owned, cls) => {
+  const query = new URLSearchParams({
+    id: it.id,
+    ...(it.float != null && { float: it.float }),
+    ...(it.pattern != null && { pattern: it.pattern }),
+    ...(it.wearShort && { wearShort: it.wearShort }),
+    ...(owned && it.stattrak && { stattrak: true }),
+  });
+  return `<button class="btn ghost small ${cls}" data-view="${esc(query)}" title="Ver en 3D y en CS2" aria-label="Ver ${esc(it.name)} en 3D y en CS2">Ver</button>`;
+};
+
 // owned: objeto concreto (con desgaste y StatTrak) y no una entrada del catálogo
-export function itemCard(it, { i = 0, cls = '', owned = it.price !== undefined, foot = '' } = {}) {
+export function itemCard(it, { i = 0, cls = '', owned = it.price !== undefined, foot = '', view = true } = {}) {
   const [first, ...rest] = it.name.split(' | ');
   // En los agentes va primero su nombre y después su grupo
   const [weapon, skin] = it.type === 'agent' ? [rest.join(' | '), first] : [first, rest.join(' | ') || 'Vanilla'];
@@ -213,6 +225,7 @@ export function itemCard(it, { i = 0, cls = '', owned = it.price !== undefined, 
   return `
     <article class="item ${it.gem ? 'gem' : ''} ${cls}" style="--c:${RARITY[it.rarity].color};--i:${Math.min(i, 40)}" data-uid="${esc(it.uid || '')}">
       <img src="${esc(it.image)}" alt="${esc(it.name)}" loading="lazy">
+      ${view ? viewButton(it, owned, 'item-view') : ''}
       <div class="weapon">${esc(weapon)}</div>
       <div class="skin">${esc(skin)}</div>
       <div class="row"><span>${left}</span><span>${sv}${st}${wear}</span></div>
@@ -350,6 +363,7 @@ export function showReveal(items, { onAgain, onSold, sellable = true } = {}) {
         </div>` : ''}
         ${pos != null ? `<div class="float">Float ${it.float.toFixed(9)} · Patrón ${it.pattern}</div><div class="float-bar"><i style="left:${pos}%"></i></div>` : ''}
         <div class="float">${esc(it.caseName)}</div>
+        ${viewButton(it, true, 'reveal-view')}
       </div>`;
   }).join('')}</div>${items.length > 1 ? `<p class="reveal-total">Valor total <b>${euro(total)}</b></p>` : ''}`;
   modal.hidden = false;

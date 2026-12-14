@@ -41,6 +41,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Cajas especiales**: una con los 63 agentes y otra con todas las skins souvenir.
 - **Blue gems**: los patrones de las Case Hardened casi todos azules se distinguen en toda la web, tienen su filtro en el
   inventario y valen de 20 a 500 veces más. Salen con la probabilidad real de su patrón.
+- **Ver en 3D y en CS2**: el botón «Ver» de cada tarjeta (o la tarjeta entera, donde no sirve para elegirla) abre el modelo 3D
+  con su float y su patrón, y desde ahí se puede abrir esa misma skin en el juego.
 - Batallas de 2 a 5 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
   enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
   botón, a los precios del momento, hasta que se borra (24 horas).
@@ -151,6 +153,19 @@ Skinport limita las peticiones por IP (todos los equipos de la misma red suelen 
 espera lo que pida y mientras tanto se usan los últimos precios conocidos: los de `data/prices-cache.json` (copia local) o,
 en una instalación nueva, los de `data/prices-seed.json`. Esta última se renueva con `npm run update-seed`.
 
+## Ver en 3D y en CS2
+
+`lib/inspect.js` crea un enlace de inspección con los datos del objeto (arma, acabado, float, patrón y StatTrak™). Sirve para los
+dos sitios, sin que la skin tenga que existir en Steam:
+
+- **3D** (`public/viewer.js`): el [visor de ChainSkins](https://github.com/ChainSkins/cs2-3d-viewer) incrustado. Los modelos se
+  descargan de su web al abrir la ventana (unos 18 MB la primera vez), y siempre lleva su marca de agua. Si no responde, o no tiene
+  el objeto (los cuchillos sin acabado, por ejemplo), se queda la imagen normal.
+- **CS2**: necesita Steam y el juego instalados. Con el juego cerrado, el enlace solo lo abre, y hay que volver a pulsar cuando
+  sale el menú. En móviles no aparece el botón.
+
+Las skins que aún no han salido (las de una caja o la tienda) no tienen float ni patrón, así que se ve un ejemplo.
+
 ## Actualizar las cajas
 
 Cuando Valve publique una caja, colección o cápsula nueva:
@@ -189,6 +204,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/chat` | Envía un mensaje al chat. Body: `{ text }` (máximo 300 caracteres) |
 | GET | `/api/store` | Skins a la venta, de 60 en 60. Query: `q`, `kind` (`skin`, `gold`, `souvenir`, `agent` o `sticker`), `sort` (`cheap` o `expensive`), `from` |
 | POST 🔒 | `/api/store/buy` | Compra una. Body: `{ id, stattrak, wearShort, cost }` (`cost`: el precio que se ha visto) |
+| GET | `/api/inspect` | Datos para ver un objeto en 3D y su enlace de CS2. Query: `id`, `float`, `pattern`, `stattrak`, `wearShort` (sin `float`, un ejemplo de ese desgaste) |
 | GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |
 | POST 🔒 | `/api/upgrader` | Body: `{ uids, target: { id, stattrak, wearShort }, offset: 0-1 }` |
 | POST 🔒 | `/api/contract/preview`, `/api/contract` | Body: `{ uids }` |

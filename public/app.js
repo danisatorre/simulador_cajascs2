@@ -21,6 +21,7 @@ import { players, profile, collection } from './players.js';
 import { admin } from './admin.js';
 import './feed.js';
 import './chat.js';
+import './viewer.js';
 import { startPanels } from './panels.js';
 
 function formatDate(d) {

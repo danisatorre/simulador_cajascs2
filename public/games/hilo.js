@@ -36,8 +36,8 @@ export async function hilo() {
   };
   const draw = () => {
     drawStats();
-    $('#left').innerHTML = itemCard(game.left, { owned: true });
-    $('#right').innerHTML = itemCard(game.right, { owned: true, foot: '<div class="price" id="hidden-price">¿?</div>' });
+    $('#left').innerHTML = itemCard(game.left, { owned: true, view: false });
+    $('#right').innerHTML = itemCard(game.right, { owned: true, view: false, foot: '<div class="price" id="hidden-price">¿?</div>' });
     ask.className = '';
     ask.textContent = 'La skin de la derecha es…';
     buttons.forEach((b) => { b.disabled = false; });
