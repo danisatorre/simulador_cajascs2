@@ -17,6 +17,7 @@ import { hilo } from './games/hilo.js';
 import { account, uploadAvatar, onAvatarPick } from './account.js';
 import { level } from './level.js';
 import { store } from './store.js';
+import { farm, farmReady } from './farm.js';
 import { players, profile, collection } from './players.js';
 import { admin } from './admin.js';
 import './feed.js';
@@ -93,6 +94,10 @@ async function home() {
         <div><b>Cajas de nivel</b><span id="level-info"></span></div>
         <span class="btn primary small">Ver cajas</span>
       </a>
+      <a class="starter" href="#/farm">
+        <div><b>Granja de criptos</b><span id="farm-status"></span></div>
+        <span class="btn primary small">Ver granja</span>
+      </a>
     </div>
     <div class="chips spaced" id="kind">
       ${kinds.map(([k, { label }]) => `<button class="chip" data-kind="${k}">${label} · ${list.filter((c) => c.kind === k).length}</button>`).join('')}
@@ -102,6 +107,7 @@ async function home() {
   onUser(() => {
     const ready = readyCases().length + (user ? user.level.gifts.reduce((s, g) => s + g.available, 0) : 0);
     $('#level-info').textContent = ready ? `Tienes ${ready === 1 ? 'una lista' : `${ready} listas`} para abrir gratis.` : 'Gratis desde el nivel 5, y mejores cuanto más subes.';
+    $('#farm-status').textContent = farmReady() ? 'Está llena: recoge para que siga produciendo.' : user?.farm.level ? `Produciendo ${euro(user.farm.levels[user.farm.level - 1].daily)} al día.` : 'Págala una vez y te dará saldo cada día.';
   });
 
   const sorts = {
@@ -435,7 +441,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { store, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
+const pages = { store, farm, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
 const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
 async function route() {
   leaveView();

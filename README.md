@@ -43,6 +43,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
   inventario y valen de 20 a 500 veces más. Salen con la probabilidad real de su patrón.
 - **Ver en 3D y en CS2**: el botón «Ver» de cada tarjeta (o la tarjeta entera, donde no sirve para elegirla) abre el modelo 3D
   con su float y su patrón, y desde ahí se puede abrir esa misma skin en el juego.
+- **Granja de criptos** (`#/farm`): se paga una vez y produce saldo hasta llenarse, a las 24 horas. Tiene cinco niveles.
 - Batallas de 2 a 5 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
   enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
   botón, a los precios del momento, hasta que se borra (24 horas).
@@ -79,7 +80,7 @@ no cambian.
 
 ## Economía
 
-Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no se pueda ganar dinero repitiendo lo mismo.
+Salvo los contratos y la granja, nada devuelve de media más de lo que cuesta, para que no se pueda ganar dinero repitiendo lo mismo.
 
 | | Retorno medio | Dónde se cambia |
 | --- | --- | --- |
@@ -113,6 +114,16 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
 - Cajas de nivel (`lib/levelcases.js`): el premio máximo va de 15 € (nivel 5) a 2000 € (nivel 150). El contenido se elige
   con los precios del momento, así que cambia con ellos y nunca supera ese máximo. Para usarlas en una batalla contra
   usuarios, todos deben tener listas las mismas.
+- Granja de criptos (`LEVELS` en `lib/farm.js`): es la excepción, porque da beneficio a quien vuelve cada día. Cada nivel se amortiza
+  en 20 días, y como se para al llenarse, sin entrar no se acumula más de un día. No da experiencia.
+
+  | Nivel | Cuesta | Produce al día |
+  | --- | --- | --- |
+  | 1 | 3000 € | 150 € |
+  | 2 | +4000 € | 350 € |
+  | 3 | +6000 € | 650 € |
+  | 4 | +10 000 € | 1150 € |
+  | 5 | +17 000 € | 2000 € |
 - Cajas de regalo: `GIFTS` en `lib/levels.js`.
 - Los bots de las batallas abren las mismas cajas con las mismas probabilidades, así que el retorno medio no cambia.
 - ¿Más cara o más barata? (`lib/games/hilo.js`): cada acierto da 0,05 € por racha, hasta 0,50 €, con un máximo de 20 € al
@@ -197,6 +208,8 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/inventory/sell` | Vende. Body: `{ uids }` o `{ all: true }` |
 | POST 🔒 | `/api/level/claim`, `/api/level/daily` | Cobra las recompensas de nivel o la paga diaria |
 | POST 🔒 | `/api/level/open-all` | Abre todas las cajas de nivel listas |
+| POST 🔒 | `/api/farm/collect` | Recoge lo que ha producido la granja |
+| POST 🔒 | `/api/farm/upgrade` | Compra la granja o la mejora. Body: `{ level }` (el siguiente al que se tiene) |
 | GET | `/api/players` | Los 50 jugadores con más skins |
 | GET | `/api/players/:id` | Perfil público: nivel, tamaño del inventario y colección |
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |

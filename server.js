@@ -13,6 +13,7 @@ const { action } = require('./lib/action');
 const economy = require('./lib/economy');
 const { account, sendAvatar } = require('./lib/account');
 const levels = require('./lib/levels');
+const { collectFarm, upgradeFarm } = require('./lib/farm');
 const { players, collection } = require('./lib/players');
 const contract = require('./lib/games/contract');
 const { addPlays, asPlayer } = require('./lib/feed');
@@ -163,6 +164,10 @@ app.post('/api/level/open-all', action(async (req) => {
   addPlays(asPlayer(req.user), won.map((item, i) => ({ game: `Caja de nivel ${ready[i]}`, item })));
   return { results: won };
 }));
+
+// Granja de criptos. Body de upgrade: { level }, el que se quiere comprar
+app.post('/api/farm/collect', action((req) => collectFarm(req.user._id), { prices: false }));
+app.post('/api/farm/upgrade', action((req) => upgradeFarm(req.user._id, req.body?.level), { prices: false }));
 
 // Pone a cero las estadísticas; el saldo, las skins y el nivel no cambian
 app.post('/api/stats/reset', action((req) => economy.resetStats(req.user._id), { prices: false }));

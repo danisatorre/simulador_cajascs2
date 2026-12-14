@@ -347,6 +347,17 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 .float-bar i { position: absolute; top: -3px; width: 2px; height: 10px; background: var(--text); border-radius: 2px; transform: translateX(-1px); }
 .reveal.gold .title { color: var(--gold); }
 
+/* ---------- Granja ---------- */
+.starter-games > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+#farm-bar { width: 100%; margin: 0; }
+.farm-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.farm-level { display: flex; flex-direction: column; gap: 4px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.farm-level:not(.on) .farm-rack { opacity: .55; }
+.farm-level.mining { border-color: var(--accent); }
+.farm-rack { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; height: 76px; margin-bottom: 8px; }
+.farm-rack i { height: 12px; border-radius: 3px; background: radial-gradient(circle at 10px 50%, var(--muted) 2.5px, transparent 3px), repeating-linear-gradient(90deg, transparent 0 4px, var(--bg) 4px 6px) right / 55% 4px no-repeat, var(--line); }
+.farm-level.on .farm-rack i { background: radial-gradient(circle at 10px 50%, var(--win) 2.5px, transparent 3px), repeating-linear-gradient(90deg, transparent 0 4px, var(--bg) 4px 6px) right / 55% 4px no-repeat, var(--line); }
+
 /* ---------- Ver en 3D y en CS2 ---------- */
 .item:not(.clickable):has([data-view]), .reveal { cursor: pointer; }
 .item .item-view { position: absolute; top: 8px; right: 8px; z-index: 1; padding: 4px 10px; font-size: 12px; background: color-mix(in srgb, var(--surface-2) 85%, transparent); }
