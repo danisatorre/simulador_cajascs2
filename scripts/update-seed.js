@@ -7,7 +7,7 @@ const path = require('path');
 const file = (name) => path.join(__dirname, '..', 'data', name);
 const read = (name) => JSON.parse(fs.readFileSync(file(name), 'utf8'));
 
-const names = new Set(Object.values(read('cases.json').items).map((it) => it.name));
+const names = new Set(Object.values(read('cases.json').items).map((it) => (it.souvenir ? `Souvenir ${it.name}` : it.name)));
 const { updatedAt, prices } = read('prices-cache.json');
 // "★ StatTrak™ Karambit | Doppler (Factory New)#Ruby" → "★ Karambit | Doppler"
 const baseName = (key) => key.replace(/#.*$/, '').replace('StatTrak™ ', '')

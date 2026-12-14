@@ -37,6 +37,10 @@ npm start                 # http://localhost:4000 (PORT en .env)
   experiencia.
 - Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta, bote y batallas de cajas (contra
   usuarios o bots, con las cajas que se quiera).
+- **Tienda** (`#/store`): cualquier skin, agente o pegatina del catálogo a precio de mercado más un 5 %, directa al inventario.
+- **Cajas especiales**: una con los 63 agentes y otra con todas las skins souvenir.
+- **Blue gems**: los patrones de las Case Hardened casi todos azules se distinguen en toda la web, tienen su filtro en el
+  inventario y valen de 20 a 500 veces más. Salen con la probabilidad real de su patrón.
 - Batallas de 2 a 5 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
   enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
   botón, a los precios del momento, hasta que se borra (24 horas).
@@ -78,6 +82,7 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
 | | Retorno medio | Dónde se cambia |
 | --- | --- | --- |
 | Cajas, colecciones, cápsulas y batallas | 90 % | `CASE_RETURN` en `lib/shop.js` |
+| Tienda | 95 % (se vende por lo que vale sin la comisión) | `FEE` en `lib/store.js` |
 | Upgrader | 95 % | `RETURN` en `lib/games/upgrader.js` |
 | Crash | 95 % | `RETURN` en `lib/games/crash.js` |
 | Plinko | 94–95 % | `HALVES` en `lib/games/plinko.js` |
@@ -89,6 +94,17 @@ Salvo los contratos, nada devuelve de media más de lo que cuesta, para que no s
   de los premios no tiene precio conocido, la caja no se puede abrir.
 - Los contratos siguen las reglas del juego (10 skins del mismo grado, o 5 encubiertas por un cuchillo o guantes) y no
   tienen ningún coste añadido.
+- Las skins compradas en la tienda no sirven para contratos: eligiendo las adecuadas, algunos dan beneficio seguro y se
+  ganaría dinero sin límite. Comprar tampoco da experiencia.
+- Blue gems (`lib/bluegems.js`): cada Case Hardened sale con un patrón al azar entre 1001, como en el juego, y cada arma tiene
+  sus patrones buenos (entre el 0,8 % y el 4,6 % del total). Valve no los publica: son las listas de la comunidad, recopiladas por
+  [SkinsBook](https://skinsbook.com/blog/cs2-blue-gem-patterns/) y con el mejor de cada arma según
+  [Hotspawn](https://www.hotspawn.com/counter-strike/news/cs2-blue-gem-patterns-knife-guide). Skinport no distingue patrones, así que
+  su precio es una estimación: ×500 el mejor, ×100 los de nivel 1 y ×20 los de nivel 2, dentro de los márgenes que da
+  [CSDB](https://csdb.gg/guides/case-hardened-guide). El precio de las cajas ya cuenta con ellos. Ni la tienda ni el upgrader los
+  dan, porque ahí la skin se elige al precio de una normal.
+- Caja de agentes y caja souvenir: no existen en el juego, donde los agentes se conseguían con misiones y los souvenir salen de
+  un paquete por mapa y torneo. Cada grado es 5 veces más raro que el anterior, como en las colecciones.
 - Niveles (`lib/levels.js`): 1 XP por céntimo gastado o apostado (el bote y los contratos no cuentan). Las cajas gratis no dan
   experiencia. El nivel n se alcanza con 100·n² XP, hasta el 150. Al subir se gana el 3 % de lo jugado (`LEVEL_RETURN`), que
   sumado al retorno de los juegos no llega al 100 %, y cada 24 horas se cobran 0,50 € por nivel.
@@ -143,7 +159,7 @@ Cuando Valve publique una caja, colección o cápsula nueva:
 npm run update-data
 ```
 
-Descarga los datos de [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) y regenera `data/cases.json`.
+Descarga los datos (también los de agentes y souvenir) de [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) y regenera `data/cases.json`.
 
 ## API
 
@@ -171,6 +187,8 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |
 | POST 🔒 | `/api/stats/reset` | Pone a cero las estadísticas (cajas abiertas y gastado) |
 | POST 🔒 | `/api/chat` | Envía un mensaje al chat. Body: `{ text }` (máximo 300 caracteres) |
+| GET | `/api/store` | Skins a la venta, de 60 en 60. Query: `q`, `kind` (`skin`, `gold`, `souvenir`, `agent` o `sticker`), `sort` (`cheap` o `expensive`), `from` |
+| POST 🔒 | `/api/store/buy` | Compra una. Body: `{ id, stattrak, wearShort, cost }` (`cost`: el precio que se ha visto) |
 | GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |
 | POST 🔒 | `/api/upgrader` | Body: `{ uids, target: { id, stattrak, wearShort }, offset: 0-1 }` |
 | POST 🔒 | `/api/contract/preview`, `/api/contract` | Body: `{ uids }` |

@@ -7,7 +7,7 @@ const live = require('./lib/live');
 const { UserError } = require('./lib/errors');
 const { boxes, roll } = require('./lib/catalog');
 const { refreshPrices, withPrice, pricesUpdatedAt } = require('./lib/prices');
-const { boxCost, priceRange } = require('./lib/shop');
+const { boxCost, priceRange, gemPrize } = require('./lib/shop');
 const { getBox } = require('./lib/levelcases');
 const { action } = require('./lib/action');
 const economy = require('./lib/economy');
@@ -38,6 +38,7 @@ app.get('/api/avatars/:id', sendAvatar);
 app.use('/api/players', players);
 app.use('/api/chat', require('./lib/chat'));
 app.use('/api/collection', collection);
+app.use('/api/store', require('./lib/store'));
 app.use('/api/upgrader', require('./lib/games/upgrader'));
 app.use('/api/contract', contract.router);
 app.use('/api/roulette', require('./lib/games/roulette'));
@@ -81,7 +82,7 @@ app.get('/api/cases/:id', async (req, res, next) => {
     await refreshPrices();
     const box = findBox(req.params.id);
     const { tiers, odds, ...info } = box;
-    const withRange = (it) => ({ ...it, range: priceRange(it) });
+    const withRange = (it) => ({ ...it, range: priceRange(it), gemPrize: gemPrize(it) });
     res.json({
       ...info,
       items: box.items.map(withRange),

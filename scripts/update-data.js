@@ -10,6 +10,7 @@ const IMG = 'https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-
 
 // Las "Terminal" de 2025 vienen sin tipo en la API, pero se abren como una caja.
 const isCase = (c) => c.type === 'Case' || (c.type === null && /Terminal$/.test(c.name) && c.contains.length > 0);
+const isSouvenir = (c) => c.type === 'Souvenir';
 const isCapsule = (c) => /^(Sticker|Autograph) Capsule$/.test(c.type) && c.contains.length > 0;
 // Se descartan las "colecciones" de una sola skin y los objetos sueltos
 const isCollection = (c) =>
@@ -23,7 +24,7 @@ const RARITY = {
   rarity_legendary: 'classified',
   rarity_ancient: 'covert',
 };
-const rarityOf = (it) => RARITY[it.rarity.id.replace('_weapon', '')] || 'milspec';
+const rarityOf = (it) => RARITY[it.rarity.id.replace(/_(weapon|character)$/, '')] || 'milspec';
 
 async function getJSON(name) {
   console.log('Descargando', name);
@@ -40,8 +41,8 @@ function parseDate(s) {
 const shortImage = (url) => (url?.startsWith(IMG) ? `~${url.slice(IMG.length)}` : url || null);
 
 async function main() {
-  const [crates, collections, skins, stickers] = await Promise.all(
-    ['crates', 'collections', 'skins', 'stickers'].map(getJSON),
+  const [crates, collections, skins, stickers, agents] = await Promise.all(
+    ['crates', 'collections', 'skins', 'stickers', 'agents'].map(getJSON),
   );
   const skinInfo = new Map(skins.map((s) => [s.id, s]));
   const stickerInfo = new Map(stickers.map((s) => [s.id, s]));
@@ -70,7 +71,41 @@ async function main() {
     return it.id;
   };
 
+  const addSouvenir = (it) => {
+    const info = skinInfo.get(it.id);
+    const id = `souvenir-${it.id}`;
+    items[id] = {
+      name: it.name,
+      rarity: rarityOf(it),
+      image: shortImage(it.image),
+      minFloat: info?.min_float ?? 0,
+      maxFloat: info?.max_float ?? 1,
+      souvenir: true,
+    };
+    return id;
+  };
+  const addAgent = (it) => {
+    items[it.id] = { type: 'agent', name: it.name, rarity: rarityOf(it), image: shortImage(it.image) };
+    return it.id;
+  };
+  // No existen en el juego: los agentes se conseguían con misiones, y los souvenir salen de
+  // un paquete por cada mapa y torneo. Aquí van todos juntos.
+  const packages = crates.filter(isSouvenir);
+  const specials = [
+    {
+      id: 'agents', kind: 'special', name: 'Caja de agentes', date: null,
+      image: shortImage(agents.find((a) => rarityOf(a) === 'covert').image),
+      items: agents.map(addAgent),
+    },
+    {
+      id: 'souvenir', kind: 'special', name: 'Caja souvenir', date: null,
+      image: shortImage(packages.at(-1).image),
+      items: [...new Set(packages.flatMap((c) => c.contains.map(addSouvenir)))],
+    },
+  ];
+
   const boxes = [
+    ...specials,
     ...crates.filter(isCase).map((c) => ({
       id: c.id,
       kind: 'case',
@@ -103,7 +138,7 @@ async function main() {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, JSON.stringify({ imageBase: IMG, items, boxes }));
   const count = (kind) => boxes.filter((b) => b.kind === kind).length;
-  console.log(`OK: ${count('case')} cajas, ${count('collection')} colecciones, ${count('capsule')} cápsulas, ${Object.keys(items).length} objetos → ${OUT}`);
+  console.log(`OK: ${count('case')} cajas, ${count('collection')} colecciones, ${count('capsule')} cápsulas, ${count('special')} especiales, ${Object.keys(items).length} objetos → ${OUT}`);
 }
 
 main().catch((e) => {

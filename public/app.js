@@ -16,6 +16,7 @@ import { gallina } from './games/gallina.js';
 import { hilo } from './games/hilo.js';
 import { account, uploadAvatar, onAvatarPick } from './account.js';
 import { level } from './level.js';
+import { store } from './store.js';
 import { players, profile, collection } from './players.js';
 import { admin } from './admin.js';
 import './feed.js';
@@ -33,6 +34,7 @@ const KINDS = {
   case: { label: 'Cajas', unit: 'skins' },
   collection: { label: 'Colecciones', unit: 'skins' },
   capsule: { label: 'Cápsulas de pegatinas', unit: 'pegatinas' },
+  special: { label: 'Especiales', unit: 'objetos' },
   custom: { label: 'Personalizadas', unit: 'skins' },
 };
 const filters = { q: '', sort: 'new', kind: 'case' };
@@ -73,6 +75,14 @@ async function home() {
       <a class="starter" href="#/gallina">
         <div><b>La gallina</b><span>Esquiva cajas y granadas. Sin límite, pero difícil.</span></div>
         <span class="btn primary small">Jugar gratis</span>
+      </a>
+      <a class="starter" href="#/case/agents">
+        <div><b>Caja de agentes</b><span>Los 63 agentes del juego, de Distinguido a Maestro.</span></div>
+        <span class="btn primary small">Ver caja</span>
+      </a>
+      <a class="starter" href="#/case/souvenir">
+        <div><b>Caja souvenir</b><span>Skins souvenir de todos los torneos, con la Dragon Lore entre ellas.</span></div>
+        <span class="btn primary small">Ver caja</span>
       </a>
       <a class="starter" href="#/plinko">
         <div><b>Plinko</b><span>Suelta bolas entre los clavos y multiplica tu apuesta hasta ×1000.</span></div>
@@ -131,7 +141,7 @@ async function casePage(id) {
   const howMany = () => (isLevel ? 1 : prefs.count);
   const sorted = [...box.items].sort((a, b) => RARITY[b.rarity].rank - RARITY[a.rarity].rank);
   const rareName = isLevel || box.kind === 'custom' ? 'cuchillos o guantes' : box.rareLabel === 'gloves' ? 'guantes' : 'cuchillos';
-  const unit = box.kind === 'capsule' ? 'pegatinas' : 'skins';
+  const unit = box.kind === 'capsule' ? 'pegatinas' : box.id === 'agents' ? 'agentes' : 'skins';
   const label = (rarity) => rarityLabel({ rarity, type: box.items[0].type });
 
   app.innerHTML = `
@@ -241,7 +251,8 @@ async function inventory() {
   app.innerHTML = '<p class="empty">Cargando inventario…</p>';
   const data = await load(api('/api/inventory'));
   let items = data.items;
-  let rarity = 'all';
+  let rarity = 'all'; // o 'gem'
+  const shownIn = (r) => (it) => r === 'all' || (r === 'gem' ? it.gem : it.rarity === r);
   let sort = 'new';
   const selected = new Set();
   const updated = data.pricesUpdatedAt
@@ -288,13 +299,13 @@ async function inventory() {
       [euro(user.stats.spent), 'Gastado en cajas'],
     ];
     $('#stats').innerHTML = cards.map(([v, l]) => `<div class="stat-card"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
-    $('#rf').innerHTML = `<button class="chip ${rarity === 'all' ? 'active' : ''}" data-r="all">Todo</button>${Object.entries(RARITY).reverse().map(([k, r]) => {
+    $('#rf').innerHTML = `<button class="chip ${rarity === 'all' ? 'active' : ''}" data-r="all">Todo</button>${items.some((it) => it.gem) ? `<button class="chip ${rarity === 'gem' ? 'active' : ''}" data-r="gem">💎 Blue gem · ${items.filter((it) => it.gem).length}</button>` : ''}${Object.entries(RARITY).reverse().map(([k, r]) => {
       const n = items.filter((it) => it.rarity === k).length;
       return n ? `<button class="chip ${rarity === k ? 'active' : ''}" data-r="${k}"><span class="dot" style="background:${r.color}"></span>${r.label} · ${n}</button>` : '';
     }).join('')}`;
     $('#sell-all').disabled = !items.some((it) => it.price);
 
-    const rows = items.filter((it) => rarity === 'all' || it.rarity === rarity);
+    const rows = items.filter(shownIn(rarity));
     if (sort === 'price') rows.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
     if (sort === 'rarity') rows.sort((a, b) => RARITY[b.rarity].rank - RARITY[a.rarity].rank);
     if (sort === 'float') rows.sort((a, b) => (a.float ?? 2) - (b.float ?? 2));
@@ -313,7 +324,7 @@ async function inventory() {
     toast(`${res.sold === 1 ? 'Vendida' : `${res.sold} skins vendidas`} por ${euro(res.total)}`, 'good');
     items = body.all ? items.filter((it) => !it.price) : items.filter((it) => !body.uids.includes(it.uid));
     selected.clear();
-    if (!items.some((it) => it.rarity === rarity)) rarity = 'all';
+    if (!items.some(shownIn(rarity))) rarity = 'all';
     if ($('#inv')) draw();
   });
 
@@ -322,7 +333,7 @@ async function inventory() {
     toast(uids.length === 1 ? 'Guardada en tu colección' : `${uids.length} skins guardadas en tu colección`, 'good');
     items = items.filter((it) => !uids.includes(it.uid));
     uids.forEach((uid) => selected.delete(uid));
-    if (!items.some((it) => it.rarity === rarity)) rarity = 'all';
+    if (!items.some(shownIn(rarity))) rarity = 'all';
     if ($('#inv')) draw();
   });
 
@@ -423,7 +434,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
+const pages = { store, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
 const navOf = { case: 'cases', battle: 'battles', user: 'collection', players: 'collection' };
 async function route() {
   leaveView();

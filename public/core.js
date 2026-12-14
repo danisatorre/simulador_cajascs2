@@ -11,13 +11,13 @@ export const randItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
 export const RARITY = {
   consumer:   { label: 'Consumidor',       sticker: 'Básico',         color: '#b0c3d9', rank: 1 },
   industrial: { label: 'Industrial',       sticker: 'Básico',         color: '#5e98d9', rank: 2 },
-  milspec:    { label: 'Grado militar',    sticker: 'Alto grado',     color: '#4b69ff', rank: 3 },
-  restricted: { label: 'Restringido',      sticker: 'Notable',        color: '#8847ff', rank: 4 },
-  classified: { label: 'Clasificado',      sticker: 'Exótico',        color: '#d32ce6', rank: 5 },
-  covert:     { label: 'Encubierto',       sticker: 'Extraordinario', color: '#eb4b4b', rank: 6 },
+  milspec:    { label: 'Grado militar',    sticker: 'Alto grado', agent: 'Distinguido',     color: '#4b69ff', rank: 3 },
+  restricted: { label: 'Restringido',      sticker: 'Notable', agent: 'Excepcional',        color: '#8847ff', rank: 4 },
+  classified: { label: 'Clasificado',      sticker: 'Exótico', agent: 'Superior',        color: '#d32ce6', rank: 5 },
+  covert:     { label: 'Encubierto',       sticker: 'Extraordinario', agent: 'Maestro', color: '#eb4b4b', rank: 6 },
   gold:       { label: '★ Especial raro',  sticker: '★',              color: '#e4ae39', rank: 7 },
 };
-export const rarityLabel = (it) => RARITY[it.rarity][it.type === 'sticker' ? 'sticker' : 'label'];
+export const rarityLabel = (it) => RARITY[it.rarity][it.type] || RARITY[it.rarity].label;
 export const bestOf = (items) => items.reduce((a, b) => (RARITY[b.rarity].rank > RARITY[a.rarity].rank ? b : a));
 
 /* ---------- Preferencias (se guardan en el navegador) ---------- */
@@ -186,10 +186,13 @@ export function priceText(it) {
   return (it.priceEstimated ? '≈ ' : '') + euro(it.price);
 }
 export const priceTitle = (it) => (it.price == null ? 'No hay datos de mercado para este objeto'
+  : it.gem ? `${it.gem.times} veces lo que vale con un patrón normal (estimación)`
   : it.priceEstimated ? 'Sin ofertas fiables: precio de referencia de Skinport'
     : 'Oferta más barata en Skinport en la última actualización');
 export const totalPrice = (items) => items.reduce((s, it) => s + (it.price ?? 0), 0);
-export const fullName = (it) => (it.stattrak ? 'StatTrak™ ' : '') + it.name;
+export const fullName = (it) => (it.stattrak ? 'StatTrak™ ' : it.souvenir ? 'Souvenir ' : '') + it.name;
+// Patrón de una Case Hardened casi toda azul
+export const gemBadge = (it) => (it.gem ? `<span class="badge gem">💎 ${esc(it.gem.label)}${it.pattern != null ? ` · #${it.pattern}` : ''}</span>` : '');
 
 // Lo que puede valer una skin de una caja: depende del desgaste y de si es StatTrak™
 function rangeText(range) {
@@ -200,19 +203,23 @@ function rangeText(range) {
 
 // owned: objeto concreto (con desgaste y StatTrak) y no una entrada del catálogo
 export function itemCard(it, { i = 0, cls = '', owned = it.price !== undefined, foot = '' } = {}) {
-  const [weapon, ...rest] = it.name.split(' | ');
-  const skin = rest.join(' | ') || 'Vanilla';
+  const [first, ...rest] = it.name.split(' | ');
+  // En los agentes va primero su nombre y después su grupo
+  const [weapon, skin] = it.type === 'agent' ? [rest.join(' | '), first] : [first, rest.join(' | ') || 'Vanilla'];
   const wear = it.wearShort ? `<span class="badge wear" title="${esc(it.wear)}">${it.wearShort}</span>` : '';
   const st = it.stattrak && owned ? '<span class="badge st">ST™</span>' : '';
+  const sv = it.souvenir ? '<span class="badge sv">SOUVENIR</span>' : '';
   const left = it.float != null ? it.float.toFixed(4) : esc(it.phase || rarityLabel(it));
   return `
-    <article class="item ${cls}" style="--c:${RARITY[it.rarity].color};--i:${Math.min(i, 40)}" data-uid="${esc(it.uid || '')}">
+    <article class="item ${it.gem ? 'gem' : ''} ${cls}" style="--c:${RARITY[it.rarity].color};--i:${Math.min(i, 40)}" data-uid="${esc(it.uid || '')}">
       <img src="${esc(it.image)}" alt="${esc(it.name)}" loading="lazy">
       <div class="weapon">${esc(weapon)}</div>
       <div class="skin">${esc(skin)}</div>
-      <div class="row"><span>${left}</span><span>${st}${wear}</span></div>
+      <div class="row"><span>${left}</span><span>${sv}${st}${wear}</span></div>
+      ${gemBadge(it)}
       ${it.price !== undefined ? `<div class="price" title="${priceTitle(it)}">${priceText(it)}</div>` : ''}
       ${it.range !== undefined ? `<div class="price range" title="Según el desgaste y si es StatTrak™">${rangeText(it.range)}</div>` : ''}
+      ${it.gemPrize ? `<div class="gem-note" title="Probabilidad de que, al salir esta skin, su patrón sea un blue gem">💎 ${percent(it.gemPrize.chance)} blue gem · hasta ${euro(it.gemPrize.max)}</div>` : ''}
       ${foot}
     </article>`;
 }
@@ -330,12 +337,13 @@ export function showReveal(items, { onAgain, onSold, sellable = true } = {}) {
   $('#modal-content').innerHTML = `<div class="reveal-grid">${items.map((it, i) => {
     const pos = it.float != null ? (it.float * 100).toFixed(2) : null;
     return `
-      <div class="reveal ${it.rarity}" style="--c:${RARITY[it.rarity].color};--i:${i}">
+      <div class="reveal ${it.rarity} ${it.gem ? 'gem' : ''}" style="--c:${it.gem ? 'var(--gem)' : RARITY[it.rarity].color};--i:${i}">
         <img src="${esc(it.image)}" alt="${esc(it.name)}">
         <div class="rarity">${rarityLabel(it)}</div>
         <div class="title">${esc(fullName(it))}</div>
         <div class="price" title="${priceTitle(it)}">${priceText(it)}</div>
         ${it.wear || it.phase || it.stattrak ? `<div class="details">
+          ${gemBadge(it)}
           ${it.wear ? `<span class="badge wear">${esc(it.wear)}</span>` : ''}
           ${it.stattrak ? '<span class="badge st">ST™</span>' : ''}
           ${it.phase ? `<span class="badge wear">${esc(it.phase)}</span>` : ''}

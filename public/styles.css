@@ -12,6 +12,7 @@
   --classified: #d32ce6;
   --covert: #eb4b4b;
   --gold: #e4ae39;
+  --gem: #2f9bff;
   --win: #3fb970;
   --lose: #eb4b4b;
 
@@ -81,6 +82,7 @@ img { display: block; max-width: 100%; }
 .feed-row.gold img { width: 100%; height: 112px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
 .feed-row.gold .feed-text { font-size: 14px; text-align: center; }
 .feed-row.gold .feed-text span { color: var(--gold); font-weight: 700; white-space: normal; }
+.feed-row.gold .feed-text .badge.gem { color: #8ccbff; margin: 2px 0; }
 .feed-row.gold .feed-text small { color: var(--text); font-size: 12px; }
 .feed-row.gold .feed-text em { font-size: 18px; }
 @keyframes gold-glow { 50% { box-shadow: 0 0 34px color-mix(in srgb, var(--gold) 90%, transparent); } }
@@ -295,6 +297,13 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 .item-grid.small .skin { font-size: 13px; }
 .badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px; letter-spacing: .04em; }
 .badge.st { background: rgba(207, 106, 50, .18); color: #ff8a47; }
+.badge.sv { background: rgba(255, 214, 0, .16); color: #ffd84a; margin-right: 4px; }
+.badge.gem { align-self: flex-start; position: relative; background: color-mix(in srgb, var(--gem) 22%, transparent); color: #8ccbff; letter-spacing: 0; }
+.item.gem { border-color: var(--gem); box-shadow: 0 0 22px color-mix(in srgb, var(--gem) 45%, transparent); }
+.item.gem.selected { border-color: var(--accent); }
+#store-count { margin-bottom: 12px; }
+#store-more { margin-top: 16px; }
+.gem-note { position: relative; font-size: 11px; color: #8ccbff; }
 .badge.wear { background: var(--surface-2); color: var(--text); }
 
 .rare-section { margin-top: 32px; }
