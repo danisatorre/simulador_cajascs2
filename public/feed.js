@@ -12,7 +12,7 @@ function row({ id, userId, username, game, note, item, amount, win }, fresh) {
   const value = item ? priceText(item) : amount == null ? '' : euro(amount);
   const tone = win == null ? '' : win ? 'good' : 'bad';
   return `
-    <a class="feed-row ${fresh ? 'fresh' : ''}" href="#/user/${esc(userId)}" data-id="${esc(id)}" style="--c:${item ? RARITY[item.rarity].color : 'var(--line)'}">
+    <a class="feed-row ${item?.rarity === 'gold' ? 'gold' : ''} ${fresh ? 'fresh' : ''}" href="#/user/${esc(userId)}" data-id="${esc(id)}" style="--c:${item ? RARITY[item.rarity].color : 'var(--line)'}">
       ${item ? `<img src="${esc(item.image)}" alt="">` : `<i aria-hidden="true">${ICONS[game] || '🎲'}</i>`}
       <span class="feed-text">
         <b>${esc(username)}</b>

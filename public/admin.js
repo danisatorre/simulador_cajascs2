@@ -1,6 +1,6 @@
 // Administración: cajas personalizadas y rol de los usuarios. El servidor comprueba
 // el rol en cada petición; aquí solo se evita enseñar la vista a los demás.
-import { $, app, RARITY, esc, euro, percent, api, post, user, goLogin, load, toast, run, showError, itemCard, avatar } from './core.js';
+import { $, app, RARITY, esc, euro, percent, api, post, send, user, goLogin, load, toast, run, showError, itemCard, avatar } from './core.js';
 
 const TYPING = 250; // ms sin escribir antes de buscar
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -18,7 +18,7 @@ export async function admin() {
     <div class="columns admin">
       <section>
         <form class="panel" id="new-case">
-          <h2>Crear caja</h2>
+          <h2 id="form-title"></h2>
           <label class="field">Nombre<input class="input" name="name" minlength="3" maxlength="40" autocomplete="off" required></label>
           <div class="admin-search">
             <input class="input" id="iq" type="search" placeholder="Buscar skins…" aria-label="Buscar skins" autocomplete="off">
@@ -37,7 +37,8 @@ export async function admin() {
           </div>
           <div class="field">Imagen<div class="admin-images" id="images"></div></div>
           <p class="muted">El precio se calcula solo a partir de lo que valen las skins, como en las demás cajas.</p>
-          <button class="btn primary big">Crear caja</button>
+          <p class="muted" id="edit-note" hidden>Si cambias las skins o las probabilidades, se cancelan las batallas sin empezar que usen esta caja y se devuelve el dinero.</p>
+          <div class="admin-search"><button class="btn primary big" id="save"></button><button type="button" class="btn ghost big" id="cancel-edit" hidden>Cancelar</button></div>
         </form>
       </section>
       <section>
@@ -51,11 +52,13 @@ export async function admin() {
     </div>`;
   const form = $('#new-case');
 
-  /* ---------- Crear caja ---------- */
+  /* ---------- Crear o editar una caja ---------- */
+  let editing = null; // id de la caja que se edita; null al crear una
   let results = [];
   let chosen = [];
   let weights = {}; // solo los que se han escrito a mano
   let image = null;
+  const sortChosen = () => chosen.sort((a, b) => RARITY[b.rarity].rank - RARITY[a.rarity].rank);
   const present = () => Object.keys(RARITY).filter((r) => chosen.some((it) => it.rarity === r));
   // Por defecto, cada grado es 5 veces más raro que el anterior
   const oddsNow = () => {
@@ -92,7 +95,7 @@ export async function admin() {
   const toggle = (id) => {
     if (chosen.some((it) => it.id === id)) chosen = chosen.filter((it) => it.id !== id);
     else chosen = [...chosen, results.find((it) => it.id === id)];
-    chosen.sort((a, b) => RARITY[b.rarity].rank - RARITY[a.rarity].rank);
+    sortChosen();
     drawResults();
     drawChosen();
   };
@@ -131,16 +134,33 @@ export async function admin() {
   $('#iq').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); }); // sin enviar el formulario
   $('#ir').addEventListener('change', findItems.now);
 
+  // Deja el formulario con los datos de una caja, o vacío para crear otra
+  const fill = (box = null) => {
+    editing = box?.id ?? null;
+    form.reset();
+    form.elements.name.value = box?.name ?? '';
+    chosen = box ? [...box.items] : [];
+    sortChosen();
+    weights = { ...box?.odds };
+    image = box && ([...chosen, ...all].find((x) => x.image === box.image)?.id ?? null);
+    $('#form-title').textContent = box ? `Editar «${box.name}»` : 'Crear caja';
+    $('#save').textContent = box ? 'Guardar cambios' : 'Crear caja';
+    $('#cancel-edit').hidden = !box;
+    $('#edit-note').hidden = !box;
+    drawChosen();
+    return findItems.now();
+  };
+  $('#cancel-edit').addEventListener('click', () => fill());
+
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    run($('button.big', form), async () => {
-      const box = await post('/api/admin/cases', { name: form.elements.name.value, items: chosen.map((it) => it.id), odds: oddsNow(), image });
-      toast(`Caja «${box.name}» creada. Cuesta ${euro(box.price)}`, 'good');
+    run($('#save'), async () => {
+      const id = editing;
+      const body = { name: form.elements.name.value, items: chosen.map((it) => it.id), odds: oddsNow(), image };
+      const box = id ? await send('PUT', `/api/admin/cases/${encodeURIComponent(id)}`, body) : await post('/api/admin/cases', body);
+      toast(`Caja «${box.name}» ${id ? 'guardada' : 'creada'}. Cuesta ${euro(box.price)}`, 'good');
       if (!form.isConnected) return;
-      form.reset();
-      chosen = []; weights = {}; image = null;
-      drawChosen();
-      findItems.now();
+      if (editing === id) fill();
       await reloadCases();
     });
   });
@@ -151,18 +171,30 @@ export async function admin() {
       <div class="admin-row">
         <img src="${esc(c.image)}" alt="">
         <a href="#/case/${encodeURIComponent(c.id)}">${esc(c.name)}<small>${c.price == null ? 'No disponible: faltan precios' : euro(c.price)}</small></a>
+        <button class="btn ghost small" data-edit="${esc(c.id)}">Editar</button>
         <button class="btn ghost small" data-delete="${esc(c.id)}">Eliminar</button>
       </div>`).join('') || '<p class="muted">Todavía no hay ninguna.</p>';
   };
   const reloadCases = async () => { all = await load(api('/api/cases')); drawCases(); };
   $('#cases').addEventListener('click', (e) => {
+    const edit = e.target.closest('[data-edit]');
+    if (edit) {
+      run(edit, async () => {
+        const box = await load(api(`/api/admin/cases/${encodeURIComponent(edit.dataset.edit)}`));
+        fill(box);
+        form.scrollIntoView({ behavior: 'smooth' });
+      });
+      return;
+    }
     const btn = e.target.closest('[data-delete]'); if (!btn) return;
     const box = all.find((c) => c.id === btn.dataset.delete);
     if (!confirm(`¿Eliminar la caja «${box.name}»? Las skins que ya han salido de ella no se pierden, y las batallas sin empezar que la usen se cancelan.`)) return;
     run(btn, async () => {
       await api(`/api/admin/cases/${encodeURIComponent(box.id)}`, { method: 'DELETE' });
       toast('Caja eliminada', 'good');
-      if (form.isConnected) await reloadCases();
+      if (!form.isConnected) return;
+      if (editing === box.id) fill();
+      await reloadCases();
     });
   });
 
@@ -181,7 +213,7 @@ export async function admin() {
   $('#users').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-grant]'); if (!btn) return;
     const target = users.find((u) => u.id === btn.dataset.grant);
-    if (!confirm(`¿Hacer administrador a ${target.username}? Podrá crear y eliminar cajas y nombrar a otros administradores.`)) return;
+    if (!confirm(`¿Hacer administrador a ${target.username}? Podrá crear, editar y eliminar cajas y nombrar a otros administradores.`)) return;
     run(btn, async () => {
       await post(`/api/admin/users/${target.id}/admin`);
       toast(`${target.username} ya es administrador`, 'good');
@@ -189,7 +221,6 @@ export async function admin() {
     });
   });
 
-  drawChosen();
   drawCases();
-  await Promise.all([findItems.now(), findUsers.now()]);
+  await Promise.all([fill(), findUsers.now()]);
 }

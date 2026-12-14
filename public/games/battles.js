@@ -170,6 +170,18 @@ export async function battle(id) {
   let playing = false;
   let linkShown = false;
 
+  // Repite la batalla con los precios de ahora; quien la recrea la paga y espera rivales
+  const recreateButton = (b) => {
+    $('#actions').innerHTML = b.recreateCost == null
+      ? '<button class="btn ghost" disabled>No se puede recrear: falta alguna caja</button>'
+      : `<button class="btn primary" id="recreate">Recrear batalla · ${cost(b.recreateCost)}</button>`;
+    $('#recreate')?.addEventListener('click', (e) => run(e.currentTarget, async () => {
+      const { id: next, account } = await post(`/api/battles/${encodeURIComponent(id)}/recreate`);
+      setUser(account);
+      location.hash = `#/battle/${next}`;
+    }));
+  };
+
   const layout = (b) => {
     app.innerHTML = `
       <a href="#/battles" class="back">← Todas las batallas</a>
@@ -269,10 +281,11 @@ export async function battle(id) {
 
   const wait = async (b) => {
     const joined = user && b.playerIds.includes(user.id);
+    const creator = joined && b.playerIds[0] === user.id;
     const missing = b.seats - b.players.length;
-    $('#status').textContent = `Esperando a ${missing === 1 ? 'un jugador' : `${missing} jugadores`}. Si no se llena en 30 minutos se devuelve lo que ha puesto cada uno.${b.boxes.some((x) => x.level) ? ' Para unirse hay que tener listas las mismas cajas de nivel.' : ''}`;
+    $('#status').textContent = `Esperando a ${missing === 1 ? 'un jugador' : `${missing} jugadores`}. Si no se llena en 30 minutos se devuelve lo que ha puesto cada uno.${creator ? ' También puedes llenar los huecos con bots.' : ''}${b.boxes.some((x) => x.level) ? ' Para unirse hay que tener listas las mismas cajas de nivel.' : ''}`;
     $('#actions').innerHTML = joined
-      ? `<button class="btn primary" id="link">Invitar con un enlace</button><button class="btn ghost" data-act="leave">${b.playerIds[0] === user.id ? 'Cancelar batalla' : 'Salir'}</button>`
+      ? `<button class="btn primary" id="link">Invitar con un enlace</button><button class="btn ghost" data-act="leave">${creator ? 'Cancelar batalla' : 'Salir'}</button>`
       : b.teams
         ? TEAMS.filter((t) => b.slots.filter((s) => teamOf(s) === t).length < 2).map((t) => `<button class="btn primary big" data-act="join" data-team="${t}">Unirse al equipo ${t + 1} · ${cost(b.cost)}</button>`).join('')
         : `<button class="btn primary big" data-act="join">Unirse · ${cost(b.cost)}</button>`;
@@ -281,6 +294,9 @@ export async function battle(id) {
       $('#invite').innerHTML = `<label class="field">Quien abra este enlace podrá unirse a la batalla<input class="input" readonly value="${esc(b.invite)}"></label>`;
       $('#invite input').addEventListener('focus', (e) => e.target.select());
     };
+    if (creator) columns().forEach((col, i) => {
+      if (!playerAt(b, i)) $('[data-items]', col).innerHTML = `<button class="btn ghost wide" data-act="bot" data-seat="${i}">Añadir bot</button>`;
+    });
     if (linkShown && joined) showLink();
     $('#link')?.addEventListener('click', async () => {
       linkShown = true;
@@ -288,8 +304,8 @@ export async function battle(id) {
       try { await navigator.clipboard.writeText(b.invite); toast('Enlace copiado', 'good'); } catch { $('#invite input')?.focus(); }
     });
     document.querySelectorAll('[data-act]').forEach((btn) => btn.addEventListener('click', () => run(btn, async () => {
-      const { act, team } = btn.dataset;
-      const { account } = await post(`/api/battles/${id}/${act}`, team ? { team: Number(team) } : {});
+      const { act, team, seat } = btn.dataset;
+      const { account } = await post(`/api/battles/${id}/${act}`, { ...(team && { team: Number(team) }), ...(seat && { seat: Number(seat) }) });
       setUser(account);
     })));
     const box = await load(getCase(b.boxes[0].id));
@@ -302,6 +318,7 @@ export async function battle(id) {
   live(`battle:${id}`, (b) => {
     if (playing) return;
     layout(b);
+    if (b.status !== 'waiting') recreateButton(b);
     if (b.status === 'cancelled') $('#status').textContent = 'Batalla cancelada. Se ha devuelto a cada uno lo que había puesto.';
     else (b.status === 'done' ? play(b) : wait(b)).catch((err) => toast(err.message, 'bad'));
   });

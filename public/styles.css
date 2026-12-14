@@ -70,6 +70,20 @@ img { display: block; max-width: 100%; }
 .feed-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .feed-text small { color: var(--muted); font-size: 11px; }
 .feed-text em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Cuchillos y guantes: tarjeta más grande, en vertical y con brillo */
+.feed-row.gold {
+  flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; margin-block: 10px;
+  border: 1px solid var(--gold); box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 35%, transparent);
+  background: radial-gradient(90% 60% at 50% 28%, color-mix(in srgb, var(--gold) 45%, transparent), transparent), color-mix(in srgb, var(--gold) 12%, var(--surface));
+}
+.feed-row.gold:hover { box-shadow: 0 0 26px color-mix(in srgb, var(--gold) 60%, transparent); }
+.feed-row.gold.fresh { animation: rise .3s var(--ease-out), gold-glow .9s ease-in-out .3s 4; }
+.feed-row.gold img { width: 100%; height: 112px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+.feed-row.gold .feed-text { font-size: 14px; text-align: center; }
+.feed-row.gold .feed-text span { color: var(--gold); font-weight: 700; white-space: normal; }
+.feed-row.gold .feed-text small { color: var(--text); font-size: 12px; }
+.feed-row.gold .feed-text em { font-size: 18px; }
+@keyframes gold-glow { 50% { box-shadow: 0 0 34px color-mix(in srgb, var(--gold) 90%, transparent); } }
 
 /* ---------- Topbar ---------- */
 .topbar {
@@ -596,6 +610,7 @@ button.slot:hover { border-color: var(--lose); }
 .admin > section { display: flex; flex-direction: column; gap: 28px; }
 .admin .panel { display: flex; flex-direction: column; gap: 16px; }
 .admin .panel h2 { margin: 0; }
+#new-case { scroll-margin-top: 80px; }
 .admin-search { display: flex; gap: 10px; flex-wrap: wrap; }
 .admin-search .input { flex: 1 1 180px; min-width: 0; background: var(--bg); }
 .admin-search .select { background: var(--bg); }
@@ -639,6 +654,11 @@ button.slot:hover { border-color: var(--lose); }
   .feed > p { margin: 0; }
   #feed-list { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .feed-row { flex: none; width: 190px; margin: 0; }
+  /* En la tira, a lo ancho para que no crezca demasiado en vertical */
+  #feed-list { padding-block: 4px; }
+  .feed-row.gold { flex-direction: row; align-items: center; width: 290px; margin: 0; }
+  .feed-row.gold img { width: 104px; height: 78px; }
+  .feed-row.gold .feed-text { text-align: left; }
 }
 
 @media (max-width: 720px) {

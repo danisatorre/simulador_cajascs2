@@ -59,11 +59,12 @@ export async function api(url, opts) {
   }
   return res.json();
 }
-export const post = (url, body = {}) => api(url, {
-  method: 'POST',
+export const send = (method, url, body) => api(url, {
+  method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
+export const post = (url, body = {}) => send('POST', url, body);
 const boxCache = new Map();
 export async function getCase(id) {
   if (!boxCache.has(id)) boxCache.set(id, await api(`/api/cases/${encodeURIComponent(id)}`));

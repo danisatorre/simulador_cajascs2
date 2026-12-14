@@ -38,13 +38,14 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta, bote y batallas de cajas (contra
   usuarios o bots, con las cajas que se quiera).
 - Batallas de 2 a 4 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
-  enlace para invitar.
+  enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
+  botón, a los precios del momento, hasta que se borra (24 horas).
 - Panel **En directo** a la izquierda de todas las vistas (en pantallas estrechas, arriba) con lo que saca cada usuario en
   el momento. Guarda las últimas 40 jugadas en memoria (`lib/feed.js`).
 - **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
   Se puede ampliar para que ocupe toda la web.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
-- **Administración** (`#/admin`): los usuarios con rol `admin` crean y eliminan cajas personalizadas y dan el rol a otros.
+- **Administración** (`#/admin`): los usuarios con rol `admin` crean, editan y eliminan cajas personalizadas y dan el rol a otros.
 
 ## Tarjeta al compartir
 
@@ -64,8 +65,9 @@ npm run set-role -- correo@ejemplo.com admin     # con client se le quita
 A partir de ahí, los administradores pueden dar el rol a otros desde la web. Quitarlo solo se puede con la orden anterior.
 
 Las cajas personalizadas llevan las skins, la imagen y la probabilidad de cada grado que se elijan. Su precio se calcula como
-el de las demás, así que devuelven el mismo 90 %. Al eliminar una se cancelan las batallas sin empezar que la usen y se
-devuelve el dinero; las skins que ya han salido de ella no cambian.
+el de las demás, así que devuelven el mismo 90 %. Al eliminar una, o cambiar sus skins o
+probabilidades, se cancelan las batallas sin empezar que la usen y se devuelve el dinero; las skins que ya han salido de ella
+no cambian.
 
 ## Economía
 
@@ -179,9 +181,13 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | GET | `/api/battles/:id` | Resumen de una batalla |
 | POST 🔒 | `/api/battles` | Crea una batalla. Body: `{ boxes: [id], seats: 2-4, bots, low, teams, token }` |
 | POST 🔒 | `/api/battles/:id/join`, `/api/battles/:id/leave` | Entrar o salir. Body de join en las de equipos: `{ team: 0 o 1 }` |
+| POST 🔒 | `/api/battles/:id/bot` | Pone un bot en un hueco; solo quien la creó. Body: `{ seat }` |
+| POST 🔒 | `/api/battles/:id/recreate` | Crea otra batalla igual que una terminada o cancelada. Devuelve su `id` |
 | GET 🛡️ | `/api/admin/users` | Usuarios y su rol. Query: `q` (parte del nombre o correo completo) |
 | POST 🛡️ | `/api/admin/users/:id/admin` | Le da el rol `admin` |
 | GET 🛡️ | `/api/admin/items` | Skins para las cajas personalizadas. Query: `q`, `rarity` |
 | POST 🛡️ | `/api/admin/cases` | Crea una caja. Body: `{ name, items: [id], odds: { grado: peso }, image: id de una caja o skin }` |
+| GET 🛡️ | `/api/admin/cases/:id` | Skins, pesos e imagen de una caja personalizada |
+| PUT 🛡️ | `/api/admin/cases/:id` | Edita una caja personalizada. Body: el mismo que al crearla |
 | DELETE 🛡️ | `/api/admin/cases/:id` | Elimina una caja personalizada |
 | GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>`, `feed` |
