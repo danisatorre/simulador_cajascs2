@@ -334,6 +334,15 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 .broadcast-admin textarea { width: 100%; box-sizing: border-box; background: var(--bg); resize: vertical; font: inherit; font-size: 15px; color: var(--text); }
 .broadcast-live { padding: 12px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
 .broadcast-live p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 600; }
+/* Venta automática y apertura de golpe, debajo de los controles de una caja */
+.auto-sell, .bulk-open { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.auto-sell > span, .bulk-open > div { display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.auto-sell small, .bulk-open small { font-size: 12px; }
+.auto-sell .chips { justify-content: center; }
+.reveal.sold { opacity: .7; }
+.sold-tag { color: var(--win); }
+.reveal-note { margin: 0 0 16px; text-align: center; color: var(--muted); line-height: 1.5; }
+.reveal-note b { color: var(--text); }
 .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(6, 7, 9, .8); backdrop-filter: blur(6px); animation: fade .3s both; }
 .modal-body {

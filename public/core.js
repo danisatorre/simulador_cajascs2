@@ -24,7 +24,7 @@ export const bestOf = (items) => items.reduce((a, b) => (RARITY[b.rarity].rank >
 
 /* ---------- Preferencias (se guardan en el navegador) ---------- */
 const PREFS = 'cs2sim.prefs';
-export const prefs = { quick: false, sound: true, count: 1, chat: false };
+export const prefs = { quick: false, sound: true, count: 1, chat: false, autoSell: [] }; // autoSell: grados que se venden al abrir
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS))); } catch { /* sin almacenamiento */ }
 export const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch { /* sin almacenamiento */ } };
 
@@ -347,22 +347,24 @@ let againHandler = null;
 let soldHandler = null;
 let shown = [];
 // onAgain: repetir la apertura. onSold: avisa de que se han vendido. sellable: son del usuario.
-export function showReveal(items, { onAgain, onSold, sellable = true } = {}) {
-  shown = items;
+// Los que traen sold: true ya se vendieron al abrir (venta automática). note: texto encima.
+export function showReveal(items, { onAgain, onSold, sellable = true, note = '' } = {}) {
+  shown = items.filter((it) => !it.sold);
   againHandler = onAgain || null;
   soldHandler = onSold || null;
   const total = totalPrice(items);
   const sell = $('#modal-sell');
-  sell.hidden = !sellable || !items.every((it) => it.price);
+  sell.hidden = !sellable || !shown.length || !shown.every((it) => it.price);
   sell.disabled = false;
-  sell.textContent = `Vender${items.length > 1 ? ' todo' : ''} · ${euro(total)}`;
+  sell.textContent = `Vender${shown.length > 1 ? ' todo' : ''} · ${euro(totalPrice(shown))}`;
+  const autoSold = items.filter((it) => it.sold);
   $('#modal-again').hidden = !onAgain;
   $('#modal-content').innerHTML = `<div class="reveal-grid">${items.map((it, i) => {
     const pos = it.float != null ? (it.float * 100).toFixed(2) : null;
     return `
-      <div class="reveal ${it.rarity} ${it.gem ? 'gem' : ''}" style="--c:${it.gem ? 'var(--gem)' : RARITY[it.rarity].color};--i:${i}">
+      <div class="reveal ${it.rarity} ${it.gem ? 'gem' : ''} ${it.sold ? 'sold' : ''}" style="--c:${it.gem ? 'var(--gem)' : RARITY[it.rarity].color};--i:${i}">
         <img src="${esc(it.image)}" alt="${esc(it.name)}">
-        <div class="rarity">${rarityLabel(it)}</div>
+        <div class="rarity">${rarityLabel(it)}${it.sold ? ' · <b class="sold-tag">Vendida</b>' : ''}</div>
         <div class="title">${esc(fullName(it))}</div>
         <div class="price" title="${priceTitle(it)}">${priceText(it)}</div>
         ${it.wear || it.phase || it.stattrak ? `<div class="details">
@@ -375,7 +377,8 @@ export function showReveal(items, { onAgain, onSold, sellable = true } = {}) {
         <div class="float">${esc(it.caseName)}</div>
         ${viewButton(it, true, 'reveal-view')}
       </div>`;
-  }).join('')}</div>${items.length > 1 ? `<p class="reveal-total">Valor total <b>${euro(total)}</b></p>` : ''}`;
+  }).join('')}</div>${items.length > 1 ? `<p class="reveal-total">Valor total <b>${euro(total)}</b></p>` : ''}${autoSold.length && !note ? `<p class="reveal-total">Vendidas al abrir: ${autoSold.length} por <b>${euro(totalPrice(autoSold))}</b></p>` : ''}`;
+  if (note) $('#modal-content').insertAdjacentHTML('afterbegin', `<p class="reveal-note">${note}</p>`);
   modal.hidden = false;
   $('.modal-body').scrollTop = 0;
   $(onAgain ? '#modal-again' : '.modal-actions [data-close]').focus({ preventScroll: true });

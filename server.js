@@ -5,7 +5,7 @@ const { getDb } = require('./lib/db');
 const auth = require('./lib/auth');
 const live = require('./lib/live');
 const { UserError } = require('./lib/errors');
-const { boxes, roll } = require('./lib/catalog');
+const { boxes, roll, RARITIES } = require('./lib/catalog');
 const { refreshPrices, withPrice, pricesUpdatedAt } = require('./lib/prices');
 const { boxCost, priceRange, gemPrize } = require('./lib/shop');
 const { getBox } = require('./lib/levelcases');
@@ -107,13 +107,29 @@ app.get('/api/cases/:id', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// Separa lo que se vende al momento (con precio y de un grado de sell) de lo que se queda
+function splitSold(results, sell) {
+  const sold = results.filter((it) => sell(it) && economy.centsOf(it) > 0);
+  return { sold, kept: results.filter((it) => !sold.includes(it)) };
+}
+async function sellNow(req, sold) {
+  const cents = economy.sumCents(sold);
+  await economy.credit(req.user._id, cents);
+  if (sold.length) await emit(req.user, 'sell', { count: sold.length });
+  return cents;
+}
+
 // Body: { count } y, para gastar las de regalo por subir de nivel, { free: true }.
 // quick: sin animación, así que sale en el panel de últimas jugadas al momento.
+// autoSell: [grado], lo que salga de esos grados se vende al momento (no en la caja inicial).
 app.post('/api/cases/:id/open', action(async (req) => {
   const box = findBox(req.params.id);
   const count = box.kind === 'level' ? 1 : Math.min(Math.max(parseInt(req.body?.count, 10) || 1, 1), 10);
   const userId = req.user._id;
-  await economy.ensureRoom(userId, count);
+  const autoSell = box.kind === 'starter' || !Array.isArray(req.body?.autoSell) ? [] : req.body.autoSell.filter((r) => RARITIES.includes(r));
+  const results = Array.from({ length: count }, () => roll(box));
+  const { sold, kept } = splitSold(results, (it) => autoSell.includes(it.rarity));
+  await economy.ensureRoom(userId, kept.length);
   let xp = 0;
   if (box.kind === 'starter') {
     // Sin límite y sin experiencia, para que no sirva para subir de nivel
@@ -128,14 +144,41 @@ app.post('/api/cases/:id/open', action(async (req) => {
     xp = cents * count;
     await economy.charge(userId, xp, { opened: count, spent: true });
   }
-  const results = Array.from({ length: count }, () => roll(box));
-  await economy.addItems(userId, results);
+  await economy.addItems(userId, kept);
+  const soldCents = await sellNow(req, sold);
   if (xp) await levels.addXp(userId, xp);
-  const won = results.map(withPrice);
+  const won = results.map((it) => ({ ...withPrice(it), ...(sold.includes(it) && { sold: true }) }));
   const delay = req.body?.quick === true ? 0 : OPENING + (count - 1) * OPENING_STEP;
   addPlays(asPlayer(req.user), won.map((item) => ({ game: box.name, item })), delay);
   await emit(req.user, 'open', { items: won, cents: xp, paid: xp > 0, delay });
-  return { results: won, price: boxPrice(box) };
+  return { results: won, price: boxPrice(box), sold: sold.length ? { count: sold.length, total: economy.euros(soldCents) } : null };
+}));
+
+// Abre de golpe todas las cajas iniciales que caben en el inventario (1500 como mucho).
+// Body: { sell }: si es true, abre 1500 y lo vende todo al momento (lo que no tenga precio se queda).
+const BULK_SHOWN = 12; // lo mejor que ha salido, para enseñarlo
+app.post('/api/cases/starter/open-all', action(async (req) => {
+  const box = findBox('starter');
+  const userId = req.user._id;
+  const sell = req.body?.sell === true;
+  const room = economy.MAX_INVENTORY - await economy.countItems(userId);
+  const count = sell ? economy.MAX_INVENTORY : room;
+  if (count <= 0) throw new UserError(`Tu inventario está lleno (máximo ${economy.MAX_INVENTORY}). Vende algo o elige venderlo todo al abrir.`);
+  const results = Array.from({ length: count }, () => roll(box));
+  const { sold, kept } = splitSold(results, () => sell);
+  await economy.ensureRoom(userId, kept.length);
+  await economy.charge(userId, 0, { opened: count });
+  await economy.addItems(userId, kept);
+  const soldCents = await sellNow(req, sold);
+  const won = results.map(withPrice);
+  addPlays(asPlayer(req.user), won.map((item) => ({ game: box.name, item })));
+  await emit(req.user, 'open', { items: won, cents: 0, paid: false, delay: 0 });
+  const best = won.map((it, i) => ({ ...it, ...(sold.includes(results[i]) && { sold: true }) }))
+    .sort((a, b) => (b.price ?? 0) - (a.price ?? 0)).slice(0, BULK_SHOWN);
+  return {
+    opened: count, kept: kept.length, sold: sold.length,
+    soldTotal: economy.euros(soldCents), keptValue: economy.euros(economy.sumCents(kept)), best,
+  };
 }));
 
 app.get('/api/inventory', auth.requireUser, async (req, res, next) => {

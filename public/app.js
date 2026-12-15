@@ -180,6 +180,14 @@ async function casePage(id) {
         <button class="btn ghost big" id="open-gift" hidden></button>
         <button class="btn primary big" id="open">Abrir</button>
       </div>
+      ${isFree ? `<div class="bulk-open">
+        <div><b>Abrir de golpe</b><small class="muted" id="bulk-info"></small></div>
+        <label class="toggle"><input type="checkbox" id="bulk-sell"> Venderlo todo al abrir</label>
+        <button class="btn ghost" id="bulk-open"></button>
+      </div>` : `<div class="auto-sell" id="auto-sell">
+        <span><b>Vender al abrir</b><small class="muted">Lo que salga de estos grados se vende solo, a su precio</small></span>
+        <div class="chips">${box.odds.map((o) => `<button class="chip" data-sell="${o.rarity}" aria-pressed="false"><span class="dot" style="background:${RARITY[o.rarity].color}"></span>${label(o.rarity)}</button>`).join('')}</div>
+      </div>`}
     </section>
 
     <h2>Probabilidades</h2>
@@ -232,14 +240,32 @@ async function casePage(id) {
   onUser(drawButton);
   if (isLevel) every(1000, drawButton);
 
+  // Venta automática: los grados elegidos valen para todas las cajas (no para la inicial)
+  const autoSell = () => (isFree ? [] : (prefs.autoSell || []).filter((r) => box.odds.some((o) => o.rarity === r)));
+  const drawAutoSell = () => document.querySelectorAll('#auto-sell [data-sell]').forEach((b) => {
+    const on = autoSell().includes(b.dataset.sell);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  $('#auto-sell')?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sell]'); if (!b) return;
+    const r = b.dataset.sell;
+    const list = prefs.autoSell || [];
+    prefs.autoSell = list.includes(r) ? list.filter((x) => x !== r) : [...list, r];
+    savePrefs();
+    drawAutoSell();
+  });
+  drawAutoSell();
+
   const doOpen = async (free) => {
     if (busy) return;
     if (!user) { goLogin(); return; }
     busy = true; drawButton();
     try {
-      const { results, price, account } = await post(`/api/cases/${encodeURIComponent(box.id)}/open`, { count: free ? Math.min(howMany(), gifts()) : howMany(), free, quick: prefs.quick });
+      const { results, price, account, sold } = await post(`/api/cases/${encodeURIComponent(box.id)}/open`, { count: free ? Math.min(howMany(), gifts()) : howMany(), free, quick: prefs.quick, autoSell: autoSell() });
       box.price = price;
-      setUser(account);
+      // Si se ha vendido algo, el saldo sube al terminar la animación, para no adelantar lo que sale
+      if (!sold || prefs.quick) setUser(account);
       if (!prefs.quick) {
         reels.classList.toggle('multi', results.length > 1);
         reels.innerHTML = results.map(() => '<div class="reel"></div>').join('');
@@ -251,13 +277,52 @@ async function casePage(id) {
         }
         await sleep(700);
       }
+      if (sold && !prefs.quick) setUser(account);
       if (!reels.isConnected) return; // se ha ido a otra página mientras giraba
+      if (sold) toast(`Vendidas al abrir: ${num(sold.count)} por ${euro(sold.total)}`, 'good');
       revealSound(bestOf(results).rarity);
       showReveal(results, { onAgain: isLevel || (free && !gifts()) ? null : () => doOpen(free) });
     } catch (err) { showError(err); } finally { busy = false; if (openBtn.isConnected) drawButton(); }
   };
   openBtn.addEventListener('click', () => doOpen(false));
   giftBtn.addEventListener('click', () => doOpen(true));
+
+  /* Caja inicial: abrir todas las que caben en el inventario de golpe */
+  if (!isFree) return;
+  const bulkBtn = $('#bulk-open');
+  const bulkSell = $('#bulk-sell');
+  const MAX = 1500;
+  const bulkCount = () => (bulkSell.checked ? MAX : Math.max(0, MAX - (user?.inventoryCount ?? 0)));
+  const drawBulk = () => {
+    const n = bulkCount();
+    bulkBtn.disabled = busy || (user && !n);
+    bulkBtn.textContent = !user ? 'Inicia sesión para abrir' : n ? `Abrir ${num(n)} de golpe` : 'Inventario lleno';
+    $('#bulk-info').textContent = bulkSell.checked
+      ? `Se abren ${num(MAX)} y se vende todo al momento: el saldo va a tu cuenta.`
+      : `Se abren las que caben en tu inventario (máximo ${num(MAX)}) y te quedas con todo.`;
+  };
+  bulkSell.addEventListener('change', drawBulk);
+  onUser(drawBulk);
+  drawBulk();
+  bulkBtn.addEventListener('click', async () => {
+    if (busy) return;
+    if (!user) { goLogin(); return; }
+    const n = bulkCount();
+    if (!confirm(bulkSell.checked ? `¿Abrir ${num(n)} cajas iniciales y venderlo todo?` : `¿Abrir ${num(n)} cajas iniciales y guardar todo en tu inventario?`)) return;
+    busy = true; drawButton(); drawBulk();
+    const label = bulkBtn.textContent;
+    bulkBtn.textContent = 'Abriendo…';
+    try {
+      const res = await post('/api/cases/starter/open-all', { sell: bulkSell.checked });
+      setUser(res.account);
+      const lines = [`Has abierto <b>${num(res.opened)}</b> cajas iniciales.`];
+      if (res.sold) lines.push(`Vendidas: ${num(res.sold)} por <b>${euro(res.soldTotal)}</b>.`);
+      if (res.kept) lines.push(`A tu inventario: ${num(res.kept)}, que valen <b>${euro(res.keptValue)}</b>.`);
+      lines.push('Lo mejor que ha salido:');
+      if (res.best.length) revealSound(bestOf(res.best).rarity);
+      showReveal(res.best, { sellable: false, note: lines.join(' ') });
+    } catch (err) { showError(err); bulkBtn.textContent = label; } finally { busy = false; if (bulkBtn.isConnected) { drawButton(); drawBulk(); } }
+  });
 }
 
 /* ---------- Inventario ---------- */
