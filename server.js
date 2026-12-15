@@ -132,7 +132,8 @@ app.post('/api/cases/:id/open', action(async (req) => {
   await economy.ensureRoom(userId, kept.length);
   let xp = 0;
   if (box.kind === 'starter') {
-    // Sin límite y sin experiencia, para que no sirva para subir de nivel
+    // Sin experiencia, para que no sirva para subir de nivel, y con un tope cada 24 horas
+    await levels.useStarter(userId, count);
     await economy.charge(userId, 0, { opened: count });
   } else if (box.kind === 'level' || req.body?.free === true) {
     if (box.kind === 'level') await levels.useLevelCases(userId, [box.level]);
@@ -154,19 +155,23 @@ app.post('/api/cases/:id/open', action(async (req) => {
   return { results: won, price: boxPrice(box), sold: sold.length ? { count: sold.length, total: economy.euros(soldCents) } : null };
 }));
 
-// Abre de golpe todas las cajas iniciales que caben en el inventario (1500 como mucho).
-// Body: { sell }: si es true, abre 1500 y lo vende todo al momento (lo que no tenga precio se queda).
+// Abre de golpe todas las cajas iniciales que caben en el inventario, sin pasar de las que
+// quedan en las últimas 24 horas (1500 como mucho).
+// Body: { sell }: si es true, abre todas las que quedan y lo vende todo al momento (lo que no tenga precio se queda).
 const BULK_SHOWN = 12; // lo mejor que ha salido, para enseñarlo
 app.post('/api/cases/starter/open-all', action(async (req) => {
   const box = findBox('starter');
   const userId = req.user._id;
   const sell = req.body?.sell === true;
+  const left = await levels.starterLeft(userId);
   const room = economy.MAX_INVENTORY - await economy.countItems(userId);
-  const count = sell ? economy.MAX_INVENTORY : room;
+  const count = Math.min(left, sell ? economy.MAX_INVENTORY : room);
+  if (!left) await levels.useStarter(userId, 1); // da el error con lo que falta para volver a abrir
   if (count <= 0) throw new UserError(`Tu inventario está lleno (máximo ${economy.MAX_INVENTORY}). Vende algo o elige venderlo todo al abrir.`);
   const results = Array.from({ length: count }, () => roll(box));
   const { sold, kept } = splitSold(results, () => sell);
   await economy.ensureRoom(userId, kept.length);
+  await levels.useStarter(userId, count);
   await economy.charge(userId, 0, { opened: count });
   await economy.addItems(userId, kept);
   const soldCents = await sellNow(req, sold);

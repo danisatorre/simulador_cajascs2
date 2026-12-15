@@ -77,7 +77,7 @@ async function home() {
     </div>
     <a class="starter" href="#/case/starter">
       <img src="${esc(list.find((c) => c.kind === 'starter').image)}" alt="">
-      <div><b>Caja inicial gratis</b><span>Ábrela todas las veces que quieras, sin esperas. Casi siempre da céntimos, pero puede salir una skin de hasta 5 €.</span></div>
+      <div><b>Caja inicial gratis</b><span>Ábrela hasta 1500 veces cada 24 horas. Casi siempre da céntimos, pero puede salir una skin de hasta 5 €.</span></div>
       <span class="btn primary small">Abrir gratis</span>
     </a>
     <div class="starter-games">
@@ -165,7 +165,7 @@ async function casePage(id) {
       ${boxImage(box)}
       <div>
         <h1>${esc(box.name)}</h1>
-        <p class="sub">${isFree ? `Gratis y sin límite · Premio de hasta ${euro(box.maxPrize)} · No da experiencia` : isLevel ? `Gratis cada 24 horas · Premio de hasta ${euro(box.maxPrize)}` : formatDate(box.date)} · ${box.items.length} ${unit}${box.rare.length ? ` · ${box.rare.length} ${rareName}` : ''}</p>
+        <p class="sub">${isFree ? `Gratis, 1500 cada 24 horas · Premio de hasta ${euro(box.maxPrize)} · No da experiencia` : isLevel ? `Gratis cada 24 horas · Premio de hasta ${euro(box.maxPrize)}` : formatDate(box.date)} · ${box.items.length} ${unit}${box.rare.length ? ` · ${box.rare.length} ${rareName}` : ''}</p>
       </div>
     </section>
 
@@ -210,6 +210,13 @@ async function casePage(id) {
   // Aperturas de regalo que quedan de esta caja
   const gifts = () => user?.level.gifts.find((g) => g.id === box.id)?.available || 0;
   let busy = false;
+  // Caja inicial: aperturas que quedan en estas 24 horas y cuánto falta para que se renueven
+  const starter = () => {
+    const s = user?.starter;
+    if (!s) return { max: 1500, left: 1500, wait: 0 };
+    const wait = Math.max(0, s.resetIn - (Date.now() - user.at));
+    return { max: s.max, left: s.resetIn && !wait ? s.max : s.left, wait };
+  };
 
   const drawButton = () => {
     const n = howMany();
@@ -224,8 +231,11 @@ async function casePage(id) {
       const wait = waitOf(mine);
       openBtn.textContent = locked ? `Se desbloquea en el nivel ${box.level}` : wait ? `Disponible en ${clock(wait)}` : 'Abrir gratis';
       openBtn.disabled = busy || locked || wait > 0;
-    } else if (isFree) openBtn.textContent = `Abrir ${n > 1 ? `${n} ` : ''}gratis`;
-    else openBtn.textContent = box.price == null ? 'No disponible: faltan precios' : `Abrir ${n > 1 ? n : ''} · ${euro(n * box.price)}`;
+    } else if (isFree) {
+      const { left, wait } = starter();
+      openBtn.textContent = !left ? `Disponible en ${clock(wait)}` : n > left ? `Solo te quedan ${num(left)}` : `Abrir ${n > 1 ? `${n} ` : ''}gratis`;
+      openBtn.disabled = busy || n > left;
+    } else openBtn.textContent = box.price == null ? 'No disponible: faltan precios' : `Abrir ${n > 1 ? n : ''} · ${euro(n * box.price)}`;
   };
   const setCount = (n) => {
     if (!isLevel) { prefs.count = n; savePrefs(); }
@@ -238,7 +248,7 @@ async function casePage(id) {
   $('#sound').addEventListener('change', (e) => { prefs.sound = e.target.checked; savePrefs(); });
   setCount(isLevel ? 1 : prefs.count || 1);
   onUser(drawButton);
-  if (isLevel) every(1000, drawButton);
+  if (isLevel || isFree) every(1000, drawButton);
 
   // Venta automática: los grados elegidos valen para todas las cajas (no para la inicial)
   const autoSell = () => (isFree ? [] : (prefs.autoSell || []).filter((r) => box.odds.some((o) => o.rarity === r)));
@@ -291,18 +301,21 @@ async function casePage(id) {
   if (!isFree) return;
   const bulkBtn = $('#bulk-open');
   const bulkSell = $('#bulk-sell');
-  const MAX = 1500;
-  const bulkCount = () => (bulkSell.checked ? MAX : Math.max(0, MAX - (user?.inventoryCount ?? 0)));
+  const MAX_INVENTORY = 1500;
+  const room = () => Math.max(0, MAX_INVENTORY - (user?.inventoryCount ?? 0));
+  const bulkCount = () => Math.min(starter().left, bulkSell.checked ? MAX_INVENTORY : room());
   const drawBulk = () => {
     const n = bulkCount();
+    const { left, max, wait } = starter();
     bulkBtn.disabled = busy || (user && !n);
-    bulkBtn.textContent = !user ? 'Inicia sesión para abrir' : n ? `Abrir ${num(n)} de golpe` : 'Inventario lleno';
-    $('#bulk-info').textContent = bulkSell.checked
-      ? `Se abren ${num(MAX)} y se vende todo al momento: el saldo va a tu cuenta.`
-      : `Se abren las que caben en tu inventario (máximo ${num(MAX)}) y te quedas con todo.`;
+    bulkBtn.textContent = !user ? 'Inicia sesión para abrir' : n ? `Abrir ${num(n)} de golpe` : !left ? `Disponible en ${clock(wait)}` : 'Inventario lleno';
+    $('#bulk-info').textContent = `${bulkSell.checked
+      ? 'Se abren todas las que te quedan y se vende todo al momento: el saldo va a tu cuenta.'
+      : 'Se abren las que caben en tu inventario y te quedas con todo.'} Te quedan ${num(left)} de ${num(max)} en estas 24 horas.`;
   };
   bulkSell.addEventListener('change', drawBulk);
   onUser(drawBulk);
+  every(1000, drawBulk);
   drawBulk();
   bulkBtn.addEventListener('click', async () => {
     if (busy) return;

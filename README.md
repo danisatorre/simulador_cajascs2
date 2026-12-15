@@ -34,9 +34,9 @@ npm start                 # http://localhost:4000 (PORT en .env)
   inventario de cada jugador.
 - Las colecciones que repiten el contenido de una caja no se ofrecen (`repeatsCase` en `lib/catalog.js`), pero se usan
   en los contratos de mejora.
-- **Caja inicial** gratuita, sin límite ni espera. Casi siempre da skins de 0,03 a 0,05 €, nunca más de 5 €, y no da
+- **Caja inicial** gratuita, hasta 1500 aperturas cada 24 horas (la ventana empieza con la primera). Casi siempre da skins de 0,03 a 0,05 €, nunca más de 5 €, y no da
   experiencia.
-  Tiene un botón para abrir de golpe las que caben en el inventario (1500 como mucho) o abrir 1500 y venderlo todo.
+  Tiene un botón para abrir de golpe las que caben en el inventario o abrir todas las que quedan y venderlo todo.
 - **Vender al abrir**: en todas las cajas menos la inicial se eligen los grados que se venden solos al abrirlas, a su precio.
 - Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta, bote y batallas de cajas (contra
   usuarios o bots, con las cajas que se quiera).
@@ -265,7 +265,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | GET | `/api/cases` | Cajas, colecciones y cápsulas con su precio |
 | GET | `/api/cases/:id` | Contenido con el rango de precios de cada skin, precio y probabilidades |
 | POST 🔒 | `/api/cases/:id/open` | Abre. Body: `{ count: 1-10, free, quick, autoSell: [grado] }` (`free`: gasta las de regalo; `quick`: sin animación; `autoSell`: lo que salga de esos grados se vende al momento, salvo en la caja inicial). Cajas de nivel: `nivel-5`… |
-| POST 🔒 | `/api/cases/starter/open-all` | Abre de golpe las cajas iniciales que caben en el inventario. Body: `{ sell }`: con `true`, abre 1500 y lo vende todo |
+| POST 🔒 | `/api/cases/starter/open-all` | Abre de golpe las cajas iniciales que caben en el inventario, sin pasar de las que quedan en 24 horas. Body: `{ sell }`: con `true`, abre todas las que quedan y lo vende todo |
 | POST | `/api/auth/register` | Body: `{ email, username, password }` |
 | POST | `/api/auth/login` | Body: `{ login, password }` (`login`: correo o usuario) |
 | POST | `/api/auth/logout` | Cierra la sesión |
