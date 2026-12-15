@@ -78,8 +78,14 @@ si uno no responde, se prueba el siguiente (por defecto, `gemini-3.5-flash-lite,
 concretos que alias como `gemini-flash-latest`, que puede tardar más de un minuto en contestar.
 
 - **Asistente** (`lib/ai.js`, `public/ai.js`): responde dudas sobre la web. La conversación dura lo que la pestaña.
-- **Caja al azar** (`#/admin`): la IA elige tema, nombre, skins, probabilidades e imagen entre unas 240 skins al azar con
-  precio, y rellena el formulario. La caja no se crea hasta pulsar «Crear caja», así que se puede retocar antes.
+- **Caja con IA** (`#/admin`): la IA elige tema, nombre, skins y probabilidades entre unas 240 skins con precio, dibuja la
+  imagen y rellena el formulario. La caja no se crea hasta pulsar «Crear caja», así que se puede retocar antes. Se le pueden
+  dar instrucciones (opcional), como «AWP azules por debajo de 50 € y un Doppler de premio gordo»: con ellas, antes elige
+  cómo filtrar el catálogo para que estén las skins que se piden.
+- **Imagen con IA** (`lib/caseart.js`): los modelos de imagen de Gemini no tienen plan gratuito, así que la IA elige colores,
+  estampado y un emblema, y la caja se dibuja en SVG. Del emblema solo pasan formas básicas (nada de scripts ni enlaces) y
+  las imágenes se sirven sin poder ejecutar nada. Con `GEMINI_IMAGE_MODEL` (de pago) la dibuja ese modelo. Se guardan en
+  MongoDB; las que no se usan en ninguna caja se borran al día siguiente.
 
 ## Tarjeta al compartir
 
@@ -311,8 +317,10 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | GET 🛡️ | `/api/admin/users` | Usuarios y su rol. Query: `q` (parte del nombre o correo completo) |
 | POST 🛡️ | `/api/admin/users/:id/admin` | Le da el rol `admin` |
 | GET 🛡️ | `/api/admin/items` | Skins para las cajas personalizadas. Query: `q`, `rarity` |
-| POST 🛡️ | `/api/admin/cases` | Crea una caja. Body: `{ name, items: [id], odds: { grado: peso }, image: id de una caja o skin }` |
-| POST 🛡️ | `/api/admin/cases/ai` | La IA propone una caja al azar (nombre, tema, skins, pesos e imagen) sin crearla |
+| POST 🛡️ | `/api/admin/cases` | Crea una caja. Body: `{ name, items: [id], odds: { grado: peso }, image: id de una caja o skin, o dirección de una imagen de la IA }` |
+| POST 🛡️ | `/api/admin/cases/ai` | La IA propone una caja (nombre, tema, skins, pesos e imagen) sin crearla. Body: `{ instructions }` (opcional) |
+| POST 🛡️ | `/api/admin/cases/ai/image` | La IA dibuja una imagen de caja. Body: `{ name, theme, instructions }`, todo opcional |
+| GET | `/api/case-images/:id` | Imagen de caja hecha por la IA |
 | GET 🛡️ | `/api/admin/cases/:id` | Skins, pesos e imagen de una caja personalizada |
 | PUT 🛡️ | `/api/admin/cases/:id` | Edita una caja personalizada. Body: el mismo que al crearla |
 | DELETE 🛡️ | `/api/admin/cases/:id` | Elimina una caja personalizada |

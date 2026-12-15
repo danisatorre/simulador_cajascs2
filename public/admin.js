@@ -18,7 +18,11 @@ export async function admin() {
     <div class="columns admin">
       <section>
         <form class="panel" id="new-case">
-          <div class="admin-head"><h2 id="form-title"></h2><button type="button" class="btn ghost small" id="ai-case" title="La IA elige el tema, el nombre, las skins, las probabilidades y la imagen" hidden>✨ Caja al azar con IA</button></div>
+          <div class="admin-head"><h2 id="form-title"></h2><button type="button" class="btn ghost small ai-only" id="ai-case" title="La IA elige el tema, el nombre, las skins, las probabilidades y dibuja la imagen" hidden>✨ Caja con IA</button></div>
+          <label class="field ai-only" hidden>Instrucciones para la IA <span class="muted">(opcional)</span>
+            <textarea class="input" name="instructions" rows="2" maxlength="600" placeholder="Por ejemplo: una caja de AWP azules por debajo de 50 €, con un cuchillo Doppler como premio gordo"></textarea>
+            <small class="muted">Las usa al pulsar «✨ Caja con IA» y «✨ Imagen con IA». Si lo dejas vacío, la IA decide todo.</small>
+          </label>
           <p class="muted" id="ai-theme" hidden></p>
           <label class="field">Nombre<input class="input" name="name" minlength="3" maxlength="40" autocomplete="off" required></label>
           <div class="admin-search">
@@ -36,7 +40,7 @@ export async function admin() {
             <div class="field">Probabilidad de cada grado. Si no suman 100, se ajustan solas.</div>
             <div class="admin-odds" id="odds"></div>
           </div>
-          <div class="field">Imagen<div class="admin-images" id="images"></div></div>
+          <div class="field"><span class="admin-head">Imagen<button type="button" class="btn ghost small ai-only" id="ai-image" title="La IA dibuja una imagen según el nombre de la caja y las instrucciones" hidden>✨ Imagen con IA</button></span><div class="admin-images" id="images"></div></div>
           <p class="muted">El precio se calcula solo a partir de lo que valen las skins, como en las demás cajas.</p>
           <p class="muted" id="edit-note" hidden>Si cambias las skins o las probabilidades, se cancelan las batallas sin empezar que usen esta caja y se devuelve el dinero.</p>
           <div class="admin-search"><button class="btn primary big" id="save"></button><button type="button" class="btn ghost big" id="cancel-edit" hidden>Cancelar</button></div>
@@ -59,6 +63,8 @@ export async function admin() {
   let chosen = [];
   let weights = {}; // solo los que se han escrito a mano
   let image = null;
+  let drawn = []; // imágenes que ha dibujado la IA: su dirección
+  let theme = ''; // el tema que eligió la IA para la caja
   const sortChosen = () => chosen.sort((a, b) => RARITY[b.rarity].rank - RARITY[a.rarity].rank);
   const present = () => Object.keys(RARITY).filter((r) => chosen.some((it) => it.rarity === r));
   // Por defecto, cada grado es 5 veces más raro que el anterior
@@ -87,7 +93,7 @@ export async function admin() {
       <input class="input" type="number" min="0.001" max="100" step="any" value="${w}" data-weight="${r}" aria-label="Probabilidad de ${RARITY[r].label}" required>
       <b data-share="${r}"></b>`).join('');
     drawShares();
-    const images = [...chosen, ...all.filter((c) => c.kind === 'case')];
+    const images = [...drawn.map((url) => ({ id: url, image: url, name: 'Dibujada por la IA' })), ...chosen, ...all.filter((c) => c.kind === 'case')];
     if (!images.some((x) => x.id === image)) image = images[0].id;
     $('#images').innerHTML = images.map((x) => `
       <button type="button" data-image="${esc(x.id)}" class="${x.id === image ? 'active' : ''}" title="${esc(x.name)}"><img src="${esc(x.image)}" alt="${esc(x.name)}" loading="lazy"></button>`).join('');
@@ -139,12 +145,16 @@ export async function admin() {
   const fill = (box = null) => {
     // Sin id: una caja que propone la IA, todavía sin crear
     editing = box?.id ?? null;
+    const instructions = form.elements.instructions.value; // no se borran al cambiar de caja
     form.reset();
+    form.elements.instructions.value = instructions;
+    theme = box?.theme || '';
+    drawn = box?.image?.startsWith('/api/case-images/') ? [box.image] : [];
     form.elements.name.value = box?.name ?? '';
     chosen = box ? [...box.items] : [];
     sortChosen();
     weights = { ...box?.odds };
-    image = box && ([...chosen, ...all].find((x) => x.image === box.image)?.id ?? null);
+    image = box && ([...chosen, ...all].find((x) => x.image === box.image)?.id ?? (drawn[0] || null));
     $('#form-title').textContent = editing ? `Editar «${box.name}»` : 'Crear caja';
     $('#save').textContent = editing ? 'Guardar cambios' : 'Crear caja';
     $('#cancel-edit').hidden = !box;
@@ -157,19 +167,27 @@ export async function admin() {
   };
   $('#cancel-edit').addEventListener('click', () => fill());
   // La IA propone una caja y rellena el formulario; no se crea hasta pulsar «Crear caja»
-  api('/api/ai').then(({ enabled }) => { if (form.isConnected) $('#ai-case').hidden = !enabled; }).catch(() => {});
-  $('#ai-case').addEventListener('click', () => {
-    const btn = $('#ai-case');
-    run(btn, async () => {
-      btn.textContent = '✨ Pensando…';
-      try {
-        const draft = await post('/api/admin/cases/ai');
-        if (!form.isConnected) return;
-        await fill(draft);
-        toast(`La IA propone «${draft.name}»`, 'good');
-      } finally { btn.textContent = '✨ Caja al azar con IA'; }
-    });
+  api('/api/ai').then(({ enabled }) => { if (form.isConnected) form.querySelectorAll('.ai-only').forEach((el) => { el.hidden = !enabled; }); }).catch(() => {});
+  // Mientras la IA piensa, el botón lo dice
+  const thinking = (btn, fn) => run(btn, async () => {
+    const label = btn.textContent;
+    btn.textContent = '✨ Pensando…';
+    try { await fn(); } finally { btn.textContent = label; }
   });
+  $('#ai-case').addEventListener('click', () => thinking($('#ai-case'), async () => {
+    const draft = await post('/api/admin/cases/ai', { instructions: form.elements.instructions.value });
+    if (!form.isConnected) return;
+    await fill(draft);
+    toast(`La IA propone «${draft.name}»`, 'good');
+  }));
+  // Solo cambia la imagen: lo demás del formulario se queda como está
+  $('#ai-image').addEventListener('click', () => thinking($('#ai-image'), async () => {
+    const { image: url } = await post('/api/admin/cases/ai/image', { name: form.elements.name.value, theme, instructions: form.elements.instructions.value });
+    if (!form.isConnected) return;
+    drawn = [url, ...drawn];
+    image = url;
+    drawChosen();
+  }));
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();

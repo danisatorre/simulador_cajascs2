@@ -36,6 +36,7 @@ app.use('/api/auth', auth.router);
 app.get('/api/live/:topic', live.handler);
 app.use('/api/account', account);
 app.get('/api/avatars/:id', sendAvatar);
+app.use('/api/case-images', require('./lib/caseart').router); // imágenes de cajas hechas por la IA
 app.use('/api/players', players);
 app.use('/api/chat', require('./lib/chat').router);
 app.use('/api/ai', require('./lib/ai').router); // asistente con IA

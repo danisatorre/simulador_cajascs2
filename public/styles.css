@@ -703,6 +703,8 @@ button.slot:hover { border-color: var(--lose); }
 #new-case { scroll-margin-top: 80px; }
 .admin-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 #ai-theme { margin-top: -6px; }
+.field textarea.input { resize: vertical; min-height: 64px; font: inherit; font-size: 15px; color: var(--text); }
+.field .admin-head .btn { font-weight: 600; }
 .admin-search { display: flex; gap: 10px; flex-wrap: wrap; }
 .admin-search .input { flex: 1 1 180px; min-width: 0; background: var(--bg); }
 .admin-search .select { background: var(--bg); }
