@@ -716,6 +716,15 @@ button.slot:hover { border-color: var(--lose); }
 .admin-odds { display: grid; grid-template-columns: minmax(0, 1fr) 100px 80px; gap: 8px 12px; align-items: center; font-size: 14px; }
 .admin-odds .input { width: 100%; padding: 7px 10px; background: var(--bg); }
 .admin-odds b { text-align: right; font-variant-numeric: tabular-nums; }
+.suggestion { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.suggestion:last-child { border-bottom: 0; }
+.suggestion p { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.suggestion small a { color: var(--text); font-weight: 600; }
+.suggestion .toolbar { margin-top: 8px; }
+#suggestions { max-height: 520px; overflow-y: auto; scrollbar-width: thin; }
+.pill.good { background: color-mix(in srgb, var(--win) 30%, var(--surface)); }
+.pill.off { background: color-mix(in srgb, var(--lose) 25%, var(--surface)); }
+.form textarea.input, #suggest-form textarea { resize: vertical; font: inherit; font-size: 15px; color: var(--text); }
 .admin-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .admin-row > img { flex: none; width: 56px; height: 42px; object-fit: contain; }
 .admin-row > a { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }

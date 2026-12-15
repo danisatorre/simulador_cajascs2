@@ -59,7 +59,10 @@ npm start                 # http://localhost:4000 (PORT en .env)
   enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
   botón, a los precios del momento, hasta que se borra (24 horas).
 - Panel **En directo** a la izquierda de todas las vistas (en pantallas estrechas, arriba) con lo que saca cada usuario en
-  el momento. Guarda las últimas 40 jugadas en memoria (`lib/feed.js`).
+  el momento. De las armas solo salen las de grado restringido (moradas) para arriba y las blue gem; pegatinas, agentes y
+  resultados de los juegos, todos. Guarda las últimas 40 jugadas en memoria (`lib/feed.js`).
+- **Sugerencias** (`#/suggestions`): los usuarios envían ideas para la web (como mucho 5 al día) y ven en qué han quedado.
+  Los administradores las leen en su panel y las marcan como añadidas o descartadas, y a quien la envió le llega un aviso.
 - **Chat** entre jugadores en un desplegable abajo a la derecha, en todas las vistas. Todos pueden leerlo, pero para escribir
   hay que iniciar sesión. Guarda los últimos 50 mensajes en memoria (`lib/chat.js`) y limita los que se envían seguidos.
 - **Asistente con IA**: otro desplegable junto al chat para preguntar dudas sobre la web, también sin cuenta. Lo que sabe
@@ -314,6 +317,11 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/battles/:id/join`, `/api/battles/:id/leave` | Entrar o salir. Body de join en las de equipos: `{ team: 0 o 1 }` |
 | POST 🔒 | `/api/battles/:id/bot` | Pone un bot en un hueco; solo quien la creó. Body: `{ seat }` |
 | POST 🔒 | `/api/battles/:id/recreate` | Crea otra batalla igual que una terminada o cancelada. Devuelve su `id` |
+| GET 🔒 | `/api/suggestions` | Las sugerencias propias |
+| POST 🔒 | `/api/suggestions` | Envía una sugerencia. Body: `{ text }` (de 10 a 1000 caracteres, 5 al día) |
+| GET 🛡️ | `/api/admin/suggestions` | Sugerencias de todos y cuántas hay pendientes. Query: `status` (`pending`, `done`, `rejected`; sin él, todas) |
+| POST 🛡️ | `/api/admin/suggestions/:id` | Cambia su estado y avisa a quien la envió. Body: `{ status }` |
+| DELETE 🛡️ | `/api/admin/suggestions/:id` | Elimina una sugerencia |
 | GET 🛡️ | `/api/admin/users` | Usuarios y su rol. Query: `q` (parte del nombre o correo completo) |
 | POST 🛡️ | `/api/admin/users/:id/admin` | Le da el rol `admin` |
 | GET 🛡️ | `/api/admin/items` | Skins para las cajas personalizadas. Query: `q`, `rarity` |

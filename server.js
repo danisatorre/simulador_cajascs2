@@ -47,6 +47,7 @@ app.use('/api/market', require('./lib/market'));
 app.use('/api/albums', require('./lib/albums'));
 app.use('/api/hall', require('./lib/hall'));
 app.use('/api/clans', require('./lib/clans').router);
+app.use('/api/suggestions', require('./lib/suggestions').router);
 app.use('/api/earn', require('./lib/earn')); // racha, misiones, trabajos y granja
 require('./lib/world'); // jefe, skin buscada y torneo
 app.use('/api/tournament', require('./lib/tournament').router);

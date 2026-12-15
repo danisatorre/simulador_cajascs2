@@ -1,5 +1,6 @@
 // Administración: cajas personalizadas y rol de los usuarios. El servidor comprueba
 // el rol en cada petición; aquí solo se evita enseñar la vista a los demás.
+import { STATUS, when } from './suggestions.js';
 import { $, app, RARITY, esc, euro, num, percent, api, post, send, user, goLogin, load, toast, run, showError, itemCard, avatar } from './core.js';
 
 const TYPING = 250; // ms sin escribir antes de buscar
@@ -47,6 +48,13 @@ export async function admin() {
         </form>
       </section>
       <section>
+        <div class="panel">
+          <div class="admin-head"><h2>Sugerencias <span class="pill ready" id="pending-count" hidden></span></h2>
+            <select class="select" id="sq" aria-label="Qué sugerencias ver">
+              <option value="pending">Pendientes</option><option value="done">Añadidas</option><option value="rejected">Descartadas</option><option value="">Todas</option>
+            </select></div>
+          <div id="suggestions"></div>
+        </div>
         <div class="panel"><h2>Cajas personalizadas</h2><div id="cases"></div></div>
         <div class="panel">
           <h2>Usuarios</h2>
@@ -235,6 +243,34 @@ export async function admin() {
     });
   });
 
+  /* ---------- Sugerencias ---------- */
+  const findSuggestions = searcher(() => api(`/api/admin/suggestions?${new URLSearchParams({ status: $('#sq').value })}`), (data) => {
+    $('#pending-count').hidden = !data.pending;
+    $('#pending-count').textContent = num(data.pending);
+    $('#suggestions').innerHTML = data.suggestions.map((s) => `
+      <div class="suggestion" data-id="${esc(s.id)}">
+        <p>${esc(s.text)}</p>
+        <small class="muted"><a href="#/user/${esc(s.userId)}">${esc(s.username)}</a> · ${when(s.createdAt)} · <span class="pill ${STATUS[s.status].cls}">${STATUS[s.status].label}</span></small>
+        <div class="toolbar">
+          ${s.status === 'done' ? '' : '<button class="btn ghost small" data-status="done" title="Se le avisa de que ya está en la web">Añadida</button>'}
+          ${s.status === 'rejected' ? '' : '<button class="btn ghost small" data-status="rejected" title="Se le avisa de que no se va a añadir">Descartar</button>'}
+          ${s.status === 'pending' ? '' : '<button class="btn ghost small" data-status="pending">Pendiente</button>'}
+          <button class="btn ghost small" data-remove>Eliminar</button>
+        </div>
+      </div>`).join('') || '<p class="muted">No hay ninguna.</p>';
+  });
+  $('#sq').addEventListener('change', findSuggestions.now);
+  $('#suggestions').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-status], [data-remove]'); if (!btn) return;
+    const { id } = btn.closest('[data-id]').dataset;
+    if (btn.matches('[data-remove]') && !confirm('¿Eliminar esta sugerencia? A quien la envió no se le avisa.')) return;
+    run(btn, async () => {
+      if (btn.matches('[data-remove]')) await api(`/api/admin/suggestions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      else await post(`/api/admin/suggestions/${encodeURIComponent(id)}`, { status: btn.dataset.status });
+      if (form.isConnected) await findSuggestions.now();
+    });
+  });
+
   /* ---------- Usuarios ---------- */
   let users = [];
   const findUsers = searcher(() => api(`/api/admin/users?${new URLSearchParams({ q: $('#uq').value })}`), (rows) => {
@@ -259,5 +295,5 @@ export async function admin() {
   });
 
   drawCases();
-  await Promise.all([fill(), findUsers.now()]);
+  await Promise.all([fill(), findUsers.now(), findSuggestions.now()]);
 }

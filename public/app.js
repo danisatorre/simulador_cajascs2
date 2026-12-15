@@ -27,6 +27,7 @@ import { albums } from './albums.js';
 import { clans } from './clans.js';
 import { players, profile, collection } from './players.js';
 import { admin } from './admin.js';
+import { suggestions } from './suggestions.js';
 import './feed.js';
 import './chat.js';
 import './ai.js';
@@ -447,7 +448,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { store, market, games, quiz, earn, events, hall, albums, clans, farm, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
+const pages = { store, market, games, quiz, earn, events, hall, albums, clans, suggestions, farm, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
 const navOf = {
   case: 'cases', battle: 'battles', user: 'collection', players: 'collection', hall: 'events',
   upgrader: 'games', contract: 'games', crash: 'games', plinko: 'games', roulette: 'games', jackpot: 'games', hilo: 'games', gallina: 'games', quiz: 'games',
