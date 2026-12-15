@@ -53,7 +53,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Eventos** (`#/events`), en directo: un jefe semanal al que se le quita vida abriendo cajas entre todos, una skin buscada cada
   día con premio para el primero que la saque, y un torneo semanal.
 - **Salón de la fama** (`#/hall`): las 50 skins más caras que han salido en la web.
-- **Clanes** (`#/clans`): hasta 10 jugadores con bote común, misiones en grupo y guerras de 24 horas contra otros clanes.
+- **Clanes** (`#/clans`): hasta 10 jugadores con bote común, misiones en grupo y guerras de 24 horas contra otros clanes. Se entra con un enlace o un código que solo ven el líder y los miembros a los que deje invitar.
 - **Logros**: 28 insignias en el perfil de cada jugador.
 - Batallas de 2 a 5 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
   enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
@@ -70,7 +70,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
 ## Tarjeta al compartir
 
 Al compartir la web en WhatsApp, Discord, etc. sale una tarjeta con su logo (`public/share.jpg`), y en las invitaciones a
-batallas, otra con dos espadas (`public/share-battle.jpg`) y los datos de la batalla. Se generan en `lib/share.js` y necesitan
+batallas, otra con dos espadas (`public/share-battle.jpg`) y los datos de la batalla. Las invitaciones a un clan
+(`/clan/<código>`) llevan una bandera (`public/share-clan.jpg`) con el nombre del clan y sus miembros. Se generan en `lib/share.js` y necesitan
 que `PUBLIC_URL` sea la dirección pública de la web.
 
 ## Administradores
@@ -269,8 +270,10 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/tournament/enter` | Participa en el torneo. Body: `{ cost }` |
 | GET | `/api/clans` | Todos los clanes y, con sesión, el propio |
 | POST 🔒 | `/api/clans` | Crea un clan. Body: `{ name, tag, open }` |
+| GET | `/api/clans/code/:code` | El clan de un enlace de invitación |
 | POST 🔒 | `/api/clans/join`, `/api/clans/leave` | Body de join: `{ id }` o `{ code }` |
 | POST 🔒 | `/api/clans/kick`, `/api/clans/open`, `/api/clans/share` | Solo el líder: expulsa, abre o cierra el clan y reparte el bote. Body: `{ id }` y `{ open }` |
+| POST 🔒 | `/api/clans/inviter` | Solo el líder: deja o no a un miembro ver el código y el enlace para invitar. Body: `{ id, allow }` |
 | POST 🔒 | `/api/clans/war`, `/api/clans/war/accept`, `/api/clans/war/decline` | Solo el líder. Body: `{ id, stake }` para retar a un clan, y `{ id }` de la guerra |
 | GET | `/api/inspect` | Datos para ver un objeto en 3D y su enlace de CS2. Query: `id`, `float`, `pattern`, `stattrak`, `wearShort` (sin `float`, un ejemplo de ese desgaste) |
 | GET | `/api/upgrader/targets` | Objetivos posibles. Query: `value`, `factor`, `q` |

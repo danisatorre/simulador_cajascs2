@@ -17,7 +17,7 @@ const { players, collection } = require('./lib/players');
 const contract = require('./lib/games/contract');
 const { addPlays, asPlayer } = require('./lib/feed');
 const { emit } = require('./lib/events');
-const { webPage, battlePage } = require('./lib/share');
+const { webPage, battlePage, clanPage } = require('./lib/share');
 
 const PORT = process.env.PORT || 3000;
 // Lo que tarda en parar la ruleta de una caja, y cada una de las siguientes (public/app.js)
@@ -186,8 +186,9 @@ app.post('/api/level/open-all', action(async (req) => {
 // Pone a cero las estadísticas; el saldo, las skins y el nivel no cambian
 app.post('/api/stats/reset', action((req) => economy.resetStats(req.user._id), { prices: false }));
 
-// Enlace de invitación a una batalla
+// Enlaces de invitación a una batalla y a un clan
 app.get('/battle/:id', battlePage);
+app.get('/clan/:code', clanPage);
 // SPA: cualquier otra ruta devuelve index.html
 app.get(/^\/(?!api\/).*/, webPage);
 

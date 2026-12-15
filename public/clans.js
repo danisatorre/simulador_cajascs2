@@ -30,7 +30,8 @@ const mineHTML = ({ mine: c, minStake, max, clans: all }) => `
   <div class="page-head">
     <div><h1>${esc(c.name)} <span class="pill clan-tag">${esc(c.tag)}</span></h1><p>${c.members} de ${max} miembros · ${wins(c.wins)}</p></div>
     <div class="toolbar">
-      <button class="btn ghost" id="copy-code" title="Con este código se puede entrar">Código: ${esc(c.code)}</button>
+      ${c.code ? `<button class="btn primary" id="copy-link" title="Quien lo abra podrá entrar en el clan">Copiar enlace de invitación</button>
+      <button class="btn ghost" id="copy-code" title="Con este código se puede entrar">Código: ${esc(c.code)}</button>` : ''}
       ${c.leader ? `<button class="btn ghost" data-act="open" data-open="${!c.open}">${c.open ? 'Solo con invitación' : 'Abrir a todos'}</button>` : ''}
       <button class="btn ghost" data-act="leave">Salir</button>
     </div>
@@ -49,7 +50,10 @@ const mineHTML = ({ mine: c, minStake, max, clans: all }) => `
       <h2>Miembros</h2>
       <div class="clan-people">${c.people.map((p, i) => `
         <div><a class="account-link" href="#/user/${esc(p.id)}">${avatar(p)}<span>${esc(p.username)}</span></a>
-          ${i ? '' : '<span class="pill">Líder</span>'}${c.leader && i ? `<button class="btn ghost small" data-act="kick" data-id="${esc(p.id)}" data-name="${esc(p.username)}">Expulsar</button>` : ''}</div>`).join('')}</div>
+          ${i ? '' : '<span class="pill">Líder</span>'}${i && p.invites && !c.leader ? '<span class="pill">Invita</span>' : ''}
+          ${c.leader && i ? `<button class="btn ghost small" data-act="inviter" data-id="${esc(p.id)}" data-allow="${!p.invites}" title="${p.invites ? 'Quitarle el permiso de invitar' : 'Dejarle ver el código y el enlace para invitar'}">${p.invites ? 'Quitar invitar' : 'Dejar invitar'}</button>
+            <button class="btn ghost small" data-act="kick" data-id="${esc(p.id)}" data-name="${esc(p.username)}">Expulsar</button>` : ''}</div>`).join('')}</div>
+      ${c.leader ? '<p class="muted">Solo tú y a quien dejes invitar veis el código y el enlace para entrar.</p>' : ''}
     </section>
   </div>
   <section class="panel">
@@ -63,7 +67,14 @@ const mineHTML = ({ mine: c, minStake, max, clans: all }) => `
   </section>`;
 
 /* ---------- Sin clan ---------- */
-const joinHTML = ({ max, cost }) => `
+// invited: el clan del enlace con el que se ha llegado, si lo hay
+const invitedHTML = (c, code, max) => `
+  <section class="panel clan-invited">
+    <h2>Te han invitado a <span class="pill clan-tag">${esc(c.tag)}</span> ${esc(c.name)}</h2>
+    <p class="muted">${c.members} de ${max} miembros · ${wins(c.wins)}</p>
+    ${c.members >= max ? '<p>Está completo.</p>' : `<button class="btn primary" data-act="join" data-code="${esc(code)}">Entrar en el clan</button>`}
+  </section>`;
+const joinHTML = ({ max, cost }, code = '') => `
   <div class="page-head"><div><h1>Clanes</h1><p>Hasta ${max} jugadores con un bote común, misiones en grupo y guerras contra otros clanes.</p></div></div>
   <div class="columns">
     <form class="panel form" id="create-form">
@@ -75,7 +86,7 @@ const joinHTML = ({ max, cost }) => `
     </form>
     <form class="panel form" id="join-form">
       <h2>Entrar con un código</h2>
-      <label>Código de invitación<input class="input" name="code" maxlength="8" autocomplete="off" required></label>
+      <label>Código de invitación<input class="input" name="code" maxlength="8" autocomplete="off" value="${esc(code)}" required></label>
       <button class="btn primary">Entrar</button>
     </form>
   </div>`;
@@ -91,9 +102,15 @@ const listHTML = ({ clans: all, mine, max }) => {
       <div class="player-row"><span class="muted">${i + 1}</span><span class="pill clan-tag">${esc(c.tag)}</span><b>${esc(c.name)}</b><span class="muted">${c.members} / ${max} · ${wins(c.wins)}</span><span>${last(c)}</span></div>`).join('') || '<p class="empty">Todavía no hay ninguno. Crea el primero.</p>'}</div>`;
 };
 
-export async function clans() {
+// code: el de un enlace de invitación (#/clans/<código>)
+export async function clans(code) {
   app.innerHTML = '<p class="empty">Cargando clanes…</p>';
   let data = await load(api('/api/clans'));
+  let invited = code ? await api(`/api/clans/code/${encodeURIComponent(code)}`).catch((err) => { toast(err.message, 'bad'); return null; }) : null;
+  if (invited && data.mine) {
+    if (invited.id !== data.mine.id) toast('Ya estás en un clan: para entrar en otro, sal antes de este');
+    invited = null;
+  }
   let at = Date.now();
   app.innerHTML = '<div id="clans"></div>';
   const root = $('#clans');
@@ -104,7 +121,8 @@ export async function clans() {
   let drawn;
   const draw = () => {
     drawn = stamp();
-    root.innerHTML = (data.mine ? mineHTML(data) : joinHTML(data)) + listHTML(data);
+    const head = data.mine ? mineHTML(data) : (invited ? invitedHTML(invited, code, data.max) : '') + joinHTML(data, invited ? code : '');
+    root.innerHTML = head + listHTML(data);
     ticking();
   };
   const reload = async (force) => {
@@ -125,14 +143,18 @@ export async function clans() {
     share: () => `¿Repartir los ${euro(data.mine.pot)} del bote entre ${data.mine.members}?`,
   };
   root.addEventListener('click', async (e) => {
-    if (e.target.closest('#copy-code')) {
-      try { await navigator.clipboard.writeText(data.mine.code); toast('Código copiado', 'good'); } catch { toast(data.mine.code); }
+    const copy = e.target.closest('#copy-code, #copy-link');
+    if (copy) {
+      const [text, what] = copy.id === 'copy-link' ? [data.mine.invite, 'Enlace copiado'] : [data.mine.code, 'Código copiado'];
+      try { await navigator.clipboard.writeText(text); toast(what, 'good'); } catch { toast(text); }
       return;
     }
     const b = e.target.closest('[data-act]'); if (!b) return;
     const name = b.dataset.act;
     if (QUESTIONS[name] && !confirm(QUESTIONS[name](b))) return;
-    act(b, `/${name}`, { id: b.dataset.id, open: b.dataset.open === 'true' }, name === 'share' && ((res) => `Cada uno recibe ${euro(res.amount)}`));
+    if (name === 'join' && !user) { goLogin(); return; }
+    const done = { share: (res) => `Cada uno recibe ${euro(res.amount)}`, join: () => 'Ya estás en el clan' }[name];
+    act(b, `/${name}`, { id: b.dataset.id, code: b.dataset.code, open: b.dataset.open === 'true', allow: b.dataset.allow === 'true' }, done);
   });
   root.addEventListener('submit', (e) => {
     e.preventDefault();

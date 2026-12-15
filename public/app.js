@@ -483,9 +483,9 @@ async function route() {
     app.innerHTML = `<p class="empty">No se pudo cargar: ${esc(err.message)}. <a href="#/">Volver</a></p>`;
   }
 }
-// Las invitaciones llegan como /battle/<id>, para que se vea su tarjeta al compartirlas
-const invited = location.pathname.match(/^\/battle\/([\w-]+)\/?$/);
-if (invited) history.replaceState(null, '', `/#/battle/${invited[1]}`);
+// Las invitaciones llegan como /battle/<id> y /clan/<código>, para que se vea su tarjeta al compartirlas
+const invited = location.pathname.match(/^\/(battle|clan)\/([\w-]+)\/?$/);
+if (invited) history.replaceState(null, '', `/#/${invited[1] === 'clan' ? 'clans' : 'battle'}/${invited[2]}`);
 window.addEventListener('hashchange', route);
 startPanels();
 
