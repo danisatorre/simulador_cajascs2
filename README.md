@@ -72,6 +72,9 @@ npm start                 # http://localhost:4000 (PORT en .env)
   Se puede ampliar para que ocupe toda la web.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
 - **Administración** (`#/admin`): los usuarios con rol `admin` crean, editan y eliminan cajas personalizadas y dan el rol a otros.
+  También envían un **aviso a todos** los que están en la web (con o sin sesión), que sale en grande a pantalla completa, para
+  cosas importantes como un reinicio. Lo ven también quienes entren en los minutos que elijan, y se puede retirar
+  (`lib/broadcast.js`, en memoria).
 
 ## IA
 
@@ -320,6 +323,9 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/battles/:id/recreate` | Crea otra batalla igual que una terminada o cancelada. Devuelve su `id` |
 | GET 🔒 | `/api/suggestions` | Las sugerencias propias |
 | POST 🔒 | `/api/suggestions` | Envía una sugerencia. Body: `{ text }` (de 10 a 1000 caracteres, 5 al día) |
+| GET 🛡️ | `/api/admin/broadcast` | El aviso a todos vigente |
+| POST 🛡️ | `/api/admin/broadcast` | Envía un aviso a pantalla completa a todos. Body: `{ text, minutes: 5, 15, 30 o 60 }` |
+| DELETE 🛡️ | `/api/admin/broadcast` | Retira el aviso; a quien lo tenga en pantalla se le cierra |
 | GET 🛡️ | `/api/admin/suggestions` | Sugerencias de todos y cuántas hay pendientes. Query: `status` (`pending`, `done`, `rejected`; sin él, todas) |
 | POST 🛡️ | `/api/admin/suggestions/:id` | Cambia su estado y avisa a quien la envió. Body: `{ status }` |
 | POST 🛡️ | `/api/admin/suggestions/:id/reply` | Responde o cambia la respuesta, y avisa a quien la envió. Body: `{ text }` (vacío, la quita) |
@@ -334,4 +340,4 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | GET 🛡️ | `/api/admin/cases/:id` | Skins, pesos e imagen de una caja personalizada |
 | PUT 🛡️ | `/api/admin/cases/:id` | Edita una caja personalizada. Body: el mismo que al crearla |
 | DELETE 🛡️ | `/api/admin/cases/:id` | Elimina una caja personalizada |
-| GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>`, `feed`, `chat`, `world` (jefe, skin buscada y torneo). Admite varios temas separados por comas |
+| GET | `/api/live/:topic` | Estado en directo (SSE): `crash`, `jackpot`, `battles`, `battle:<id>`, `feed`, `chat`, `broadcast`, `world` (jefe, skin buscada y torneo). Admite varios temas separados por comas |

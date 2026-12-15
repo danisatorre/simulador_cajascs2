@@ -48,6 +48,21 @@ export async function admin() {
         </form>
       </section>
       <section>
+        <form class="panel broadcast-admin" id="broadcast-form">
+          <h2>📢 Aviso a todos</h2>
+          <p class="muted">Sale en grande, a pantalla completa, a todos los que están en la web ahora, con o sin sesión. Para cosas importantes, como un reinicio.</p>
+          <div id="broadcast-live"></div>
+          <textarea class="input" name="text" rows="3" maxlength="500" placeholder="Por ejemplo: en 5 minutos se reinicia la web para añadir novedades. Termina lo que estés jugando." aria-label="Texto del aviso" required></textarea>
+          <div class="admin-search">
+            <select class="select" name="minutes" aria-label="Durante cuánto tiempo lo ven también quienes entren">
+              <option value="5">Lo ven también quienes entren en los próximos 5 minutos</option>
+              <option value="15">… en los próximos 15 minutos</option>
+              <option value="30">… en los próximos 30 minutos</option>
+              <option value="60">… en la próxima hora</option>
+            </select>
+            <button class="btn primary">Avisar a todos</button>
+          </div>
+        </form>
         <div class="panel">
           <div class="admin-head"><h2>Sugerencias <span class="pill ready" id="pending-count" hidden></span></h2>
             <select class="select" id="sq" aria-label="Qué sugerencias ver">
@@ -242,6 +257,37 @@ export async function admin() {
       await reloadCases();
     });
   });
+
+  /* ---------- Aviso a todos ---------- */
+  const bform = $('#broadcast-form');
+  const drawBroadcast = ({ notice }) => {
+    $('#broadcast-live').innerHTML = notice ? `
+      <div class="broadcast-live">
+        <small class="muted">Aviso vigente de ${esc(notice.by)} · lo ven quienes entren hasta las ${new Date(notice.until).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</small>
+        <p>${esc(notice.text)}</p>
+        <button type="button" class="btn ghost small" id="broadcast-stop">Retirar aviso</button>
+      </div>` : '';
+  };
+  bform.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = bform.elements.text.value.trim();
+    if (!text) return;
+    if (!confirm(`¿Enviar este aviso a todos los que están en la web?\n\n${text}`)) return;
+    run($('button.primary', bform), async () => {
+      drawBroadcast(await post('/api/admin/broadcast', { text, minutes: Number(bform.elements.minutes.value) }));
+      bform.elements.text.value = '';
+      toast('Aviso enviado a todos', 'good');
+    });
+  });
+  bform.addEventListener('click', (e) => {
+    const stop = e.target.closest('#broadcast-stop'); if (!stop) return;
+    if (!confirm('¿Retirar el aviso? A quien lo tenga en pantalla se le cerrará.')) return;
+    run(stop, async () => {
+      drawBroadcast(await api('/api/admin/broadcast', { method: 'DELETE' }));
+      toast('Aviso retirado', 'good');
+    });
+  });
+  api('/api/admin/broadcast').then((data) => { if (bform.isConnected) drawBroadcast(data); }).catch(() => {});
 
   /* ---------- Sugerencias ---------- */
   const findSuggestions = searcher(() => api(`/api/admin/suggestions?${new URLSearchParams({ status: $('#sq').value })}`), (data) => {

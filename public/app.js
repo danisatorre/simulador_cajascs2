@@ -31,6 +31,7 @@ import { suggestions } from './suggestions.js';
 import './feed.js';
 import './chat.js';
 import './ai.js';
+import './broadcast.js';
 import './viewer.js';
 import './notices.js';
 import { startPanels } from './panels.js';

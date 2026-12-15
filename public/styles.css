@@ -319,6 +319,21 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 .rare-section { margin-top: 32px; }
 
 /* ---------- Modal / reveal ---------- */
+/* Aviso de los administradores a todos: por encima de todo */
+.broadcast { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(6, 7, 9, .88); backdrop-filter: blur(8px); animation: fade .3s both; }
+.broadcast-card {
+  width: min(760px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; padding: clamp(28px, 5vw, 56px); text-align: center;
+  background: var(--surface); border: 2px solid var(--accent); border-radius: 20px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent), 0 30px 80px rgba(0, 0, 0, .7); animation: pop .35s var(--ease-out) both;
+}
+.broadcast-icon { font-size: clamp(48px, 9vw, 80px); line-height: 1; animation: broadcast-ring 1s ease-in-out 3; }
+.broadcast h2 { margin: 16px 0 12px; color: var(--accent); font-size: clamp(16px, 2.4vw, 20px); text-transform: uppercase; letter-spacing: .12em; }
+.broadcast-card p { margin: 0 0 18px; font-size: clamp(22px, 4.2vw, 38px); font-weight: 700; line-height: 1.25; white-space: pre-wrap; overflow-wrap: anywhere; }
+.broadcast-card small { display: block; margin-bottom: 26px; font-size: 14px; }
+@keyframes broadcast-ring { 25% { transform: rotate(-14deg) scale(1.08); } 75% { transform: rotate(14deg) scale(1.08); } }
+.broadcast-admin textarea { width: 100%; box-sizing: border-box; background: var(--bg); resize: vertical; font: inherit; font-size: 15px; color: var(--text); }
+.broadcast-live { padding: 12px; border: 1px solid var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.broadcast-live p { margin: 4px 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 600; }
 .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(6, 7, 9, .8); backdrop-filter: blur(6px); animation: fade .3s both; }
 .modal-body {

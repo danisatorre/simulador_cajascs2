@@ -42,6 +42,7 @@ function tone(freq, start, dur, type = 'sine', vol = 0.06) {
   o.connect(g).connect(audio.destination);
   o.start(t); o.stop(t + dur + 0.02);
 }
+export const alertSound = () => [660, 880, 660, 880].forEach((f, i) => tone(f, i * 0.18, 0.16, 'square', 0.04));
 export const tick = () => tone(2100, 0, 0.03, 'triangle', 0.035);
 export function revealSound(rarity) {
   const { rank } = RARITY[rarity];
