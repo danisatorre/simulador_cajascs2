@@ -8,10 +8,17 @@ export const STATUS = {
   rejected: { label: 'Descartada', cls: 'off' },
 };
 export const when = (at) => new Date(at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+// La respuesta de un administrador, si la hay
+export const replyHTML = (r) => (r ? `
+  <div class="suggestion-reply">
+    <small><b>Respuesta de ${esc(r.by)}</b> · ${when(r.at)}</small>
+    <p>${esc(r.text)}</p>
+  </div>` : '');
 const row = (s) => `
   <div class="suggestion">
     <p>${esc(s.text)}</p>
     <small class="muted">${when(s.createdAt)} · <span class="pill ${STATUS[s.status].cls}">${STATUS[s.status].label}</span></small>
+    ${replyHTML(s.reply)}
   </div>`;
 
 export async function suggestions() {

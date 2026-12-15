@@ -1,6 +1,6 @@
 // Administración: cajas personalizadas y rol de los usuarios. El servidor comprueba
 // el rol en cada petición; aquí solo se evita enseñar la vista a los demás.
-import { STATUS, when } from './suggestions.js';
+import { STATUS, when, replyHTML } from './suggestions.js';
 import { $, app, RARITY, esc, euro, num, percent, api, post, send, user, goLogin, load, toast, run, showError, itemCard, avatar } from './core.js';
 
 const TYPING = 250; // ms sin escribir antes de buscar
@@ -251,7 +251,14 @@ export async function admin() {
       <div class="suggestion" data-id="${esc(s.id)}">
         <p>${esc(s.text)}</p>
         <small class="muted"><a href="#/user/${esc(s.userId)}">${esc(s.username)}</a> · ${when(s.createdAt)} · <span class="pill ${STATUS[s.status].cls}">${STATUS[s.status].label}</span></small>
+        ${replyHTML(s.reply)}
+        <form class="suggestion-answer" hidden>
+          <textarea class="input" name="reply" rows="3" maxlength="1000" placeholder="Escribe la respuesta que verá en su apartado de sugerencias" aria-label="Respuesta">${esc(s.reply?.text || '')}</textarea>
+          <div class="toolbar"><button class="btn primary small">${s.reply ? 'Guardar respuesta' : 'Enviar respuesta'}</button><button type="button" class="btn ghost small" data-cancel>Cancelar</button>
+            ${s.reply ? '<button type="button" class="btn ghost small" data-unreply>Quitar respuesta</button>' : ''}</div>
+        </form>
         <div class="toolbar">
+          <button class="btn ghost small" data-answer>${s.reply ? 'Editar respuesta' : 'Responder'}</button>
           ${s.status === 'done' ? '' : '<button class="btn ghost small" data-status="done" title="Se le avisa de que ya está en la web">Añadida</button>'}
           ${s.status === 'rejected' ? '' : '<button class="btn ghost small" data-status="rejected" title="Se le avisa de que no se va a añadir">Descartar</button>'}
           ${s.status === 'pending' ? '' : '<button class="btn ghost small" data-status="pending">Pendiente</button>'}
@@ -260,9 +267,32 @@ export async function admin() {
       </div>`).join('') || '<p class="muted">No hay ninguna.</p>';
   });
   $('#sq').addEventListener('change', findSuggestions.now);
+  const reply = (btn, id, text) => run(btn, async () => {
+    await post(`/api/admin/suggestions/${encodeURIComponent(id)}/reply`, { text });
+    toast(text ? 'Respuesta enviada: le llega un aviso' : 'Respuesta quitada', 'good');
+    if (form.isConnected) await findSuggestions.now();
+  });
+  // Responder abre un cuadro debajo de la sugerencia
+  const answering = (box, on) => {
+    $('.suggestion-answer', box).hidden = !on;
+    $('[data-answer]', box).hidden = on;
+    if (on) $('textarea', box).focus();
+  };
+  $('#suggestions').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const box = e.target.closest('[data-id]');
+    const text = e.target.elements.reply.value.trim();
+    if (!text) { toast('Escribe la respuesta', 'bad'); return; }
+    reply($('button', e.target), box.dataset.id, text);
+  });
   $('#suggestions').addEventListener('click', (e) => {
+    const box = e.target.closest('[data-id]'); if (!box) return;
+    if (e.target.closest('[data-answer]')) { answering(box, true); return; }
+    if (e.target.closest('[data-cancel]')) { answering(box, false); return; }
+    const unreply = e.target.closest('[data-unreply]');
+    if (unreply) { if (confirm('¿Quitar la respuesta? Dejará de verla.')) reply(unreply, box.dataset.id, ''); return; }
     const btn = e.target.closest('[data-status], [data-remove]'); if (!btn) return;
-    const { id } = btn.closest('[data-id]').dataset;
+    const { id } = box.dataset;
     if (btn.matches('[data-remove]') && !confirm('¿Eliminar esta sugerencia? A quien la envió no se le avisa.')) return;
     run(btn, async () => {
       if (btn.matches('[data-remove]')) await api(`/api/admin/suggestions/${encodeURIComponent(id)}`, { method: 'DELETE' });

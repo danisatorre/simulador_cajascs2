@@ -721,6 +721,11 @@ button.slot:hover { border-color: var(--lose); }
 .suggestion p { margin: 0 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 .suggestion small a { color: var(--text); font-weight: 600; }
 .suggestion .toolbar { margin-top: 8px; }
+.suggestion-reply { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.suggestion-reply small { color: var(--accent); }
+.suggestion-reply p { margin: 4px 0 0; }
+.suggestion-answer { margin-top: 10px; }
+.suggestion-answer textarea { width: 100%; box-sizing: border-box; background: var(--bg); resize: vertical; font: inherit; font-size: 15px; color: var(--text); }
 #suggestions { max-height: 520px; overflow-y: auto; scrollbar-width: thin; }
 .pill.good { background: color-mix(in srgb, var(--win) 30%, var(--surface)); }
 .pill.off { background: color-mix(in srgb, var(--lose) 25%, var(--surface)); }
