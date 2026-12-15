@@ -73,8 +73,9 @@ npm start                 # http://localhost:4000 (PORT en .env)
 
 Usa [Google Gemini](https://ai.google.dev/), que tiene un plan gratuito: basta con poner la clave de
 [Google AI Studio](https://aistudio.google.com/apikey) en `GEMINI_API_KEY` del `.env` y reiniciar. Sin ella, el asistente
-avisa de que no está disponible y no sale el botón de las cajas. `GEMINI_MODEL` cambia el modelo (por defecto,
-`gemini-flash-latest`).
+avisa de que no está disponible y no sale el botón de las cajas. `GEMINI_MODEL` cambia los modelos, separados por comas:
+si uno no responde, se prueba el siguiente (por defecto, `gemini-3.5-flash-lite,gemini-3.1-flash-lite`). Mejor nombres
+concretos que alias como `gemini-flash-latest`, que puede tardar más de un minuto en contestar.
 
 - **Asistente** (`lib/ai.js`, `public/ai.js`): responde dudas sobre la web. La conversación dura lo que la pestaña.
 - **Caja al azar** (`#/admin`): la IA elige tema, nombre, skins, probabilidades e imagen entre unas 240 skins al azar con
