@@ -61,11 +61,14 @@ function setOpen(on) {
   open(on);
   prefs.chat = on;
   savePrefs();
-  if (!on) toggle.focus();
+  if (!on) { toggle.focus(); return; }
+  // Solo uno de los dos desplegables a la vez (public/ai.js)
+  document.dispatchEvent(new CustomEvent('side-panel', { detail: 'chat' }));
   // En pantallas táctiles el foco abriría el teclado
-  else if (user && matchMedia('(hover: hover)').matches) input.focus();
+  if (user && matchMedia('(hover: hover)').matches) input.focus();
 }
 toggle.addEventListener('click', () => setOpen(panel.hidden));
+document.addEventListener('side-panel', (e) => { if (e.detail !== 'chat' && !panel.hidden) { open(false); prefs.chat = false; savePrefs(); } });
 $('#chat-close').addEventListener('click', () => setOpen(false));
 panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
 

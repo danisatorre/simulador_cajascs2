@@ -18,7 +18,8 @@ export async function admin() {
     <div class="columns admin">
       <section>
         <form class="panel" id="new-case">
-          <h2 id="form-title"></h2>
+          <div class="admin-head"><h2 id="form-title"></h2><button type="button" class="btn ghost small" id="ai-case" title="La IA elige el tema, el nombre, las skins, las probabilidades y la imagen" hidden>✨ Caja al azar con IA</button></div>
+          <p class="muted" id="ai-theme" hidden></p>
           <label class="field">Nombre<input class="input" name="name" minlength="3" maxlength="40" autocomplete="off" required></label>
           <div class="admin-search">
             <input class="input" id="iq" type="search" placeholder="Buscar skins…" aria-label="Buscar skins" autocomplete="off">
@@ -136,6 +137,7 @@ export async function admin() {
 
   // Deja el formulario con los datos de una caja, o vacío para crear otra
   const fill = (box = null) => {
+    // Sin id: una caja que propone la IA, todavía sin crear
     editing = box?.id ?? null;
     form.reset();
     form.elements.name.value = box?.name ?? '';
@@ -143,14 +145,31 @@ export async function admin() {
     sortChosen();
     weights = { ...box?.odds };
     image = box && ([...chosen, ...all].find((x) => x.image === box.image)?.id ?? null);
-    $('#form-title').textContent = box ? `Editar «${box.name}»` : 'Crear caja';
-    $('#save').textContent = box ? 'Guardar cambios' : 'Crear caja';
+    $('#form-title').textContent = editing ? `Editar «${box.name}»` : 'Crear caja';
+    $('#save').textContent = editing ? 'Guardar cambios' : 'Crear caja';
     $('#cancel-edit').hidden = !box;
-    $('#edit-note').hidden = !box;
+    $('#cancel-edit').textContent = editing ? 'Cancelar' : 'Descartar';
+    $('#edit-note').hidden = !editing;
+    $('#ai-theme').hidden = !box?.theme;
+    $('#ai-theme').textContent = box?.theme ? `Idea de la IA: ${box.theme} Revísala y pulsa «Crear caja» para guardarla.` : '';
     drawChosen();
     return findItems.now();
   };
   $('#cancel-edit').addEventListener('click', () => fill());
+  // La IA propone una caja y rellena el formulario; no se crea hasta pulsar «Crear caja»
+  api('/api/ai').then(({ enabled }) => { if (form.isConnected) $('#ai-case').hidden = !enabled; }).catch(() => {});
+  $('#ai-case').addEventListener('click', () => {
+    const btn = $('#ai-case');
+    run(btn, async () => {
+      btn.textContent = '✨ Pensando…';
+      try {
+        const draft = await post('/api/admin/cases/ai');
+        if (!form.isConnected) return;
+        await fill(draft);
+        toast(`La IA propone «${draft.name}»`, 'good');
+      } finally { btn.textContent = '✨ Caja al azar con IA'; }
+    });
+  });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();

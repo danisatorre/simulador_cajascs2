@@ -7,7 +7,7 @@ Web hecha con Node.js + Express que simula la apertura de cajas de Counter-Strik
 Requiere Node.js 20.19 o superior y Docker.
 
 ```bash
-cp .env.example .env      # y rellena MONGO_PASSWORD (openssl rand -hex 24)
+cp .env.example .env      # y rellena MONGO_PASSWORD (openssl rand -hex 24) y, si quieres IA, GEMINI_API_KEY
 docker compose up -d      # MongoDB
 npm install
 npm start                 # http://localhost:4000 (PORT en .env)
@@ -62,10 +62,23 @@ npm start                 # http://localhost:4000 (PORT en .env)
   el momento. Guarda las últimas 40 jugadas en memoria (`lib/feed.js`).
 - **Chat** entre jugadores en un desplegable abajo a la derecha, en todas las vistas. Todos pueden leerlo, pero para escribir
   hay que iniciar sesión. Guarda los últimos 50 mensajes en memoria (`lib/chat.js`) y limita los que se envían seguidos.
+- **Asistente con IA**: otro desplegable junto al chat para preguntar dudas sobre la web, también sin cuenta. Lo que sabe
+  sale de las secciones «Características» y «Economía» de este README (`lib/ai.js`).
 - **La gallina**: juego de habilidad gratis y sin límite, en el que se gana saldo a partir del undécimo obstáculo.
   Se puede ampliar para que ocupe toda la web.
 - **¿Más cara o más barata?**: juego gratis e infinito para ganar saldo adivinando precios de skins.
 - **Administración** (`#/admin`): los usuarios con rol `admin` crean, editan y eliminan cajas personalizadas y dan el rol a otros.
+
+## IA
+
+Usa [Google Gemini](https://ai.google.dev/), que tiene un plan gratuito: basta con poner la clave de
+[Google AI Studio](https://aistudio.google.com/apikey) en `GEMINI_API_KEY` del `.env` y reiniciar. Sin ella, el asistente
+avisa de que no está disponible y no sale el botón de las cajas. `GEMINI_MODEL` cambia el modelo (por defecto,
+`gemini-flash-latest`).
+
+- **Asistente** (`lib/ai.js`, `public/ai.js`): responde dudas sobre la web. La conversación dura lo que la pestaña.
+- **Caja al azar** (`#/admin`): la IA elige tema, nombre, skins, probabilidades e imagen entre unas 240 skins al azar con
+  precio, y rellena el formulario. La caja no se crea hasta pulsar «Crear caja», así que se puede retocar antes.
 
 ## Tarjeta al compartir
 
@@ -259,6 +272,8 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |
 | POST 🔒 | `/api/stats/reset` | Pone a cero las estadísticas (cajas abiertas y gastado) |
 | POST 🔒 | `/api/notices` | Avisos pendientes del usuario; cada uno se entrega una vez |
+| GET | `/api/ai` | Si la IA está configurada: `{ enabled }` |
+| POST | `/api/ai/ask` | Pregunta al asistente. Body: `{ question, history: [{ role: user o model, text }], page }`. Máximo 20 cada 10 minutos por IP |
 | POST 🔒 | `/api/chat` | Envía un mensaje al chat. Body: `{ text }` (máximo 300 caracteres) |
 | GET | `/api/store` | Skins a la venta, de 60 en 60. Query: `q`, `kind` (`skin`, `gold`, `souvenir`, `agent` o `sticker`), `sort` (`cheap` o `expensive`), `from` |
 | POST 🔒 | `/api/store/buy` | Compra una. Body: `{ id, stattrak, wearShort, cost }` (`cost`: el precio que se ha visto) |
@@ -296,6 +311,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🛡️ | `/api/admin/users/:id/admin` | Le da el rol `admin` |
 | GET 🛡️ | `/api/admin/items` | Skins para las cajas personalizadas. Query: `q`, `rarity` |
 | POST 🛡️ | `/api/admin/cases` | Crea una caja. Body: `{ name, items: [id], odds: { grado: peso }, image: id de una caja o skin }` |
+| POST 🛡️ | `/api/admin/cases/ai` | La IA propone una caja al azar (nombre, tema, skins, pesos e imagen) sin crearla |
 | GET 🛡️ | `/api/admin/cases/:id` | Skins, pesos e imagen de una caja personalizada |
 | PUT 🛡️ | `/api/admin/cases/:id` | Edita una caja personalizada. Body: el mismo que al crearla |
 | DELETE 🛡️ | `/api/admin/cases/:id` | Elimina una caja personalizada |

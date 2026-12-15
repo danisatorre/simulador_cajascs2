@@ -52,7 +52,19 @@
       </form>
       <p class="muted" id="chat-login"><a href="#/login">Inicia sesión</a> para escribir.</p>
     </section>
-    <button class="btn chat-toggle" id="chat-toggle" aria-label="Chat" aria-expanded="false" aria-controls="chat-panel"><span aria-hidden="true">💬</span> Chat <span class="chat-unread" id="chat-unread" hidden></span></button>
+    <section class="chat-panel ai-panel" id="ai-panel" aria-label="Asistente con IA" hidden>
+      <header><h2>Asistente IA</h2><span><button class="btn ghost small" id="ai-clear" title="Empezar una conversación nueva">Nueva</button> <button class="btn ghost small" id="ai-close">Ocultar</button></span></header>
+      <div class="chat-list" id="ai-list" role="log" aria-live="polite" tabindex="0"></div>
+      <p class="muted" id="ai-off" hidden>El asistente no está disponible: falta configurar la IA en el servidor.</p>
+      <form id="ai-form">
+        <input class="input" id="ai-input" maxlength="500" placeholder="Pregunta algo sobre la web…" aria-label="Pregunta" autocomplete="off" enterkeyhint="send">
+        <button class="btn primary small">Preguntar</button>
+      </form>
+    </section>
+    <div class="chat-toggles">
+      <button class="btn chat-toggle" id="ai-toggle" aria-label="Asistente IA" aria-expanded="false" aria-controls="ai-panel"><span aria-hidden="true">✨</span> IA</button>
+      <button class="btn chat-toggle" id="chat-toggle" aria-label="Chat" aria-expanded="false" aria-controls="chat-panel"><span aria-hidden="true">💬</span> Chat <span class="chat-unread" id="chat-unread" hidden></span></button>
+    </div>
   </div>
 
   <div id="modal" class="modal" hidden>

@@ -38,6 +38,7 @@ app.use('/api/account', account);
 app.get('/api/avatars/:id', sendAvatar);
 app.use('/api/players', players);
 app.use('/api/chat', require('./lib/chat').router);
+app.use('/api/ai', require('./lib/ai').router); // asistente con IA
 app.use('/api/notices', require('./lib/notices').router);
 app.use('/api/collection', collection);
 app.use('/api/store', require('./lib/store'));
