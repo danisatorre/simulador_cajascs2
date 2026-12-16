@@ -1,0 +1,238 @@
+// Mi vida: tu personaje quiere forrarse con lo que le apasiona, CS2 y las skins. Trabaja (8 horas al
+// día como mucho), invierte en criptomonedas, apuesta en las cajas y se compra casa, coche y relojes.
+import { $, app, esc, euro, num, api, load, post, user, setUser, goLogin, onUser, every, toast, run, clock } from './core.js';
+import { characterSVG } from './character.js';
+
+const KINDS = [['house', 'Casas', 'casa'], ['car', 'Vehículos', 'vehículo'], ['watch', 'Relojes', 'reloj']];
+const COLORS = ['skin', 'hairColor', 'topColor'];
+const LABELS = { skin: 'Piel', hair: 'Pelo', hairColor: 'Color del pelo', top: 'Ropa', topColor: 'Color de la ropa', extra: 'Complemento' };
+const coinEuro = (n) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 });
+const units = (n) => n.toLocaleString('es-ES', { maximumFractionDigits: n < 1 ? 6 : 4 });
+const signed = (n, fmt = euro) => `${n >= 0 ? '+' : '−'}${fmt(Math.abs(n))}`;
+const pct = (p) => `${p >= 0 ? '+' : '−'}${Math.abs(p * 100).toLocaleString('es-ES', { maximumFractionDigits: 2 })} %`;
+
+function sparkline(values, up) {
+  const min = Math.min(...values);
+  const span = Math.max(...values) - min || 1;
+  const pts = values.map((v, i) => `${((i / (values.length - 1)) * 200).toFixed(1)},${(56 - ((v - min) / span) * 52).toFixed(1)}`).join(' ');
+  const color = up ? 'var(--win)' : 'var(--lose)';
+  return `<svg class="spark" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true">
+    <polygon points="0,60 ${pts} 200,60" fill="${color}" opacity=".12"/><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+// Escena: el personaje delante de su casa, con su coche y su reloj
+export function lifeScene(look, { house, car, watch } = {}, cls = '') {
+  return `<div class="life-scene ${cls}">
+    ${house ? `<span class="life-house" title="${esc(house.name)}">${house.icon}</span>` : ''}
+    ${characterSVG(look)}
+    ${car ? `<span class="life-car" title="${esc(car.name)}">${car.icon}</span>` : ''}
+    ${watch ? `<span class="life-watch" title="${esc(watch.name)}">${watch.icon}</span>` : ''}
+  </div>`;
+}
+const usedProps = (life) => Object.fromEntries(KINDS.map(([kind]) => [kind, life.properties[kind].find((p) => p.used)]));
+
+export async function life() {
+  if (!user) { goLogin(); return; }
+  app.innerHTML = `
+    <div class="page-head"><div>
+      <h1>Mi vida</h1>
+      <p>Tu personaje quiere forrarse con lo que más le gusta: CS2 y las skins. Trabaja (como mucho 8 horas al día), gana experiencia
+      para ascender, invierte en cripto, prueba suerte en las cajas y date caprichos: casa, coche y relojes. Lo que usas te sube el sueldo.</p>
+    </div></div>
+    <section class="panel life-hero">
+      <div class="life-left">
+        <div id="life-scene"></div>
+        <button class="btn ghost small" id="life-edit">Personalizar</button>
+      </div>
+      <div class="life-right">
+        <h2 id="life-title"></h2>
+        <div class="inv-stats life-stats" id="life-stats"></div>
+        <p class="muted" id="life-job"></p>
+        <div class="toolbar">
+          <a class="btn primary" href="#/earn">Ir a trabajar</a>
+          <a class="btn ghost" href="#/">Apostar en las cajas</a>
+          <a class="btn ghost" href="#/farm">Granja de criptos</a>
+        </div>
+      </div>
+    </section>
+    <section class="panel life-editor" id="life-editor" hidden></section>
+    <h2>Criptomonedas</h2>
+    <p class="muted">El precio cambia cada minuto, para todos igual. Comprar y vender tiene una comisión del <span id="life-fee"></span>. Puede subir… o hundirse.</p>
+    <div class="coins" id="coins"><p class="empty wide">Cargando el mercado…</p></div>
+    <h2>Propiedades</h2>
+    <p class="muted" id="props-info"></p>
+    <div class="chips spaced" id="prop-tabs">${KINDS.map(([kind, label], i) => `<button class="chip ${i ? '' : 'active'}" data-kind="${kind}">${label}</button>`).join('')}</div>
+    <div class="props" id="props"></div>`;
+
+  let kind = 'house';
+  let draft = null; // personaje mientras se edita
+  let coins = [];
+  const drawn = new Map();
+  const put = (sel, html) => { if (drawn.get(sel) !== html) { drawn.set(sel, html); $(sel).innerHTML = html; } };
+
+  const drawHero = () => {
+    const { life: l, job, balance } = user;
+    const crypto = l.coins.reduce((s, c) => {
+      const coin = coins.find((m) => m.id === c.id);
+      return s + (coin ? c.units * coin.price : c.value);
+    }, 0);
+    put('#life-scene', lifeScene(draft || l.look, usedProps(l)));
+    $('#life-title').innerHTML = `${esc(user.username)} <span class="pill life-rank">${esc(l.title)}</span>`;
+    put('#life-stats', [
+      [euro(balance + l.props + crypto), 'Patrimonio'],
+      [euro(balance), 'Saldo'],
+      [euro(l.props), 'Propiedades'],
+      [euro(crypto), 'Cripto'],
+    ].map(([v, t]) => `<div class="stat-card"><div class="v">${v}</div><div class="l">${t}</div></div>`).join(''));
+    const rank = job.ranks[job.rank];
+    const free = job.today.max - job.today.used;
+    $('#life-job').innerHTML = `${rank.icon} <b>${esc(rank.name)}</b> · experiencia laboral de ${num(job.worked)} h · hoy ${num(job.today.used)} de ${job.today.max} h
+      ${free ? '' : ` (descansas hasta dentro de ${clock(Math.max(0, job.today.resetIn - (Date.now() - user.at)))})`}
+      · tus cosas te suben el sueldo un <b>${Math.round(l.bonus * 100)} %</b>`;
+  };
+
+  /* ---------- Personalizar ---------- */
+  const drawEditor = () => {
+    const { looks } = user.life;
+    $('#life-editor').innerHTML = `
+      <h2>Personaliza tu personaje</h2>
+      <div class="life-options">${Object.keys(looks).map((key) => `
+        <div><b>${LABELS[key]}</b><div class="chips">${looks[key].map((opt, i) => (COLORS.includes(key)
+    ? `<button class="swatch ${draft[key] === i ? 'active' : ''}" data-key="${key}" data-i="${i}" style="background:${opt}" aria-label="${LABELS[key]} ${i + 1}"></button>`
+    : `<button class="chip ${draft[key] === i ? 'active' : ''}" data-key="${key}" data-i="${i}">${esc(opt)}</button>`)).join('')}</div></div>`).join('')}
+      </div>
+      <div class="toolbar"><button class="btn primary" id="look-save">Guardar</button><button class="btn ghost" id="look-cancel">Cancelar</button></div>`;
+  };
+  $('#life-edit').addEventListener('click', () => {
+    draft = { ...user.life.look };
+    $('#life-editor').hidden = false;
+    drawEditor();
+    drawHero();
+    $('#life-editor').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  $('#life-editor').addEventListener('click', (e) => {
+    const opt = e.target.closest('[data-key]');
+    if (opt) { draft[opt.dataset.key] = Number(opt.dataset.i); drawEditor(); drawHero(); return; }
+    if (e.target.closest('#look-cancel')) { draft = null; $('#life-editor').hidden = true; drawHero(); return; }
+    const save = e.target.closest('#look-save');
+    if (save) {
+      run(save, async () => {
+        setUser((await post('/api/life/look', { look: draft })).account);
+        draft = null;
+        $('#life-editor').hidden = true;
+        toast('Personaje guardado', 'good');
+      });
+    }
+  });
+
+  /* ---------- Criptomonedas ---------- */
+  const drawCoins = () => {
+    if (!coins.length) return;
+    $('#life-fee').textContent = `${num(user.life.fee * 100)} %`;
+    // Lo escrito en las casillas se conserva al redibujar
+    const typed = Object.fromEntries([...document.querySelectorAll('#coins [data-coin]')].map((el) => [el.dataset.coin, el.querySelector('input').value]));
+    put('#coins', coins.map((c) => {
+      const mine = user.life.coins.find((h) => h.id === c.id);
+      const value = mine.units * c.price;
+      const gain = value - mine.cost;
+      return `<div class="coin" data-coin="${c.id}">
+        <div class="coin-head"><i aria-hidden="true">${c.icon}</i><div><b>${esc(c.name)}</b><small class="muted">${c.symbol}</small></div>
+          <div class="coin-price"><b>${coinEuro(c.price)}</b><small class="${c.change >= 0 ? 'good' : 'bad'}">${pct(c.change)} en 24 h</small></div></div>
+        ${sparkline(c.history, c.change >= 0)}
+        <p class="muted coin-mine">${mine.units ? `Tienes ${units(mine.units)} ${c.symbol} · <b>${euro(value)}</b> <span class="${gain >= 0 ? 'good' : 'bad'}">(${signed(gain)})</span>` : 'No tienes ninguna.'}</p>
+        <div class="coin-trade">
+          <input class="input" type="number" min="1" step="1" placeholder="€" aria-label="Euros para ${esc(c.name)}">
+          <button class="btn primary small" data-buy>Comprar</button>
+          <button class="btn ghost small" data-sell ${mine.units ? '' : 'disabled'}>Vender</button>
+          <button class="btn ghost small" data-all ${mine.units ? '' : 'disabled'}>Vender todo</button>
+        </div>
+      </div>`;
+    }).join(''));
+    document.querySelectorAll('#coins [data-coin]').forEach((el) => { if (typed[el.dataset.coin]) el.querySelector('input').value = typed[el.dataset.coin]; });
+  };
+  const loadMarket = async () => {
+    try {
+      coins = (await api('/api/life/market')).coins;
+      if (!$('#coins')) return;
+      drawCoins();
+      drawHero();
+    } catch (err) { if ($('#coins') && !coins.length) $('#coins').innerHTML = `<p class="empty wide">No se pudo cargar el mercado: ${esc(err.message)}</p>`; }
+  };
+  $('#coins').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const card = b.closest('[data-coin]');
+    const coin = coins.find((c) => c.id === card.dataset.coin);
+    const amount = Number(card.querySelector('input').value);
+    if (!('all' in b.dataset) && !(amount >= 1)) { toast('Escribe cuántos euros (1 € como mínimo)', 'bad'); return; }
+    if ('all' in b.dataset && !confirm(`¿Vender todo tu ${coin.name} a ${coinEuro(coin.price)}?`)) return;
+    run(b, async () => {
+      if ('buy' in b.dataset) {
+        const res = await post('/api/life/coin/buy', { coin: coin.id, amount });
+        setUser(res.account);
+        toast(`Has comprado ${units(res.units)} ${coin.symbol} a ${coinEuro(res.price)}`, 'good');
+      } else {
+        const res = await post('/api/life/coin/sell', 'all' in b.dataset ? { coin: coin.id, all: true } : { coin: coin.id, amount });
+        setUser(res.account);
+        toast(`Has vendido ${coin.name} por ${euro(res.amount)} (${signed(res.profit)})`, res.profit >= 0 ? 'good' : 'bad');
+      }
+      drawn.delete('#coins');
+      drawCoins();
+    });
+  });
+
+  /* ---------- Propiedades ---------- */
+  const drawProps = () => {
+    const { properties, resale } = user.life;
+    const noun = KINDS.find(([k]) => k === kind)[2];
+    $('#props-info').textContent = `Se usa ${kind === 'watch' ? 'un reloj' : `un${noun === 'casa' ? 'a' : ''} ${noun}`} a la vez: lo que usas te sube el sueldo. Puedes tener varios y cambiar cuando quieras. Al vender recuperas el ${Math.round(resale * 100)} %.`;
+    put('#props', properties[kind].map((p) => {
+      const missing = p.price - user.balance;
+      const actions = p.owned
+        ? `${p.used ? `<span class="pill ready">En uso</span>${kind === 'watch' ? ' <button class="btn ghost small" data-unuse>Quitar</button>' : ''}` : '<button class="btn primary small" data-use>Usar</button>'}
+           ${p.base ? '' : `<button class="btn ghost small" data-sell>Vender · ${euro(p.price * resale)}</button>`}`
+        : `<button class="btn primary small" data-buy ${missing > 0.001 ? 'disabled' : ''}>${missing > 0.001 ? `Te faltan ${euro(missing)}` : `Comprar · ${euro(p.price)}`}</button>`;
+      return `<div class="prop ${p.owned ? 'owned' : ''} ${p.used ? 'used' : ''}" data-id="${p.id}">
+        <i aria-hidden="true">${p.icon}</i>
+        <b>${esc(p.name)}</b>
+        <span class="muted">${p.base ? 'Lo que tienes de serie' : euro(p.price)}${p.bonus ? ` · <span class="good">+${p.bonus} % de sueldo</span>` : ''}</span>
+        <div class="toolbar">${actions}</div>
+      </div>`;
+    }).join(''));
+  };
+  $('#prop-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-kind]'); if (!b) return;
+    kind = b.dataset.kind;
+    document.querySelectorAll('#prop-tabs .chip').forEach((c) => c.classList.toggle('active', c === b));
+    drawProps();
+  });
+  $('#props').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const { id } = b.closest('[data-id]').dataset;
+    const p = user.life.properties[kind].find((x) => x.id === id);
+    if ('buy' in b.dataset && !confirm(`¿Comprar ${p.name} por ${euro(p.price)}?`)) return;
+    if ('sell' in b.dataset && !confirm(`¿Vender ${p.name} por ${euro(p.price * user.life.resale)}?`)) return;
+    run(b, async () => {
+      if ('buy' in b.dataset) {
+        setUser((await post('/api/life/buy', { kind, id })).account);
+        toast(`¡Ya es tuyo! ${p.icon} ${p.name}`, 'good');
+      } else if ('sell' in b.dataset) {
+        const res = await post('/api/life/sell', { kind, id });
+        setUser(res.account);
+        toast(`Has vendido ${p.name} por ${euro(res.amount)}`, 'good');
+      } else {
+        setUser((await post('/api/life/use', { kind, id: 'unuse' in b.dataset ? null : id })).account);
+      }
+    });
+  });
+
+  const draw = () => {
+    if (!user || !$('#props')) return;
+    drawHero();
+    drawCoins();
+    drawProps();
+  };
+  onUser(draw);
+  await loadMarket();
+  every(60 * 1000, loadMarket);
+  every(1000, () => { if (user && $('#life-job')) drawHero(); });
+}

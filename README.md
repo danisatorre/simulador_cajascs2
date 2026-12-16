@@ -48,7 +48,13 @@ npm start                 # http://localhost:4000 (PORT en .env)
   con su float y su patrón, y desde ahí se puede abrir esa misma skin en el juego.
 - **Granja de criptos** (`#/farm`): se paga una vez y produce saldo hasta llenarse, a las 24 horas. Tiene cinco niveles.
 - **Ganar saldo** (`#/earn`): racha de días (al séptimo, una caja), tres misiones al día y tres a la semana, y trabajos por turnos
-  de 1, 4 u 8 horas reales con seis puestos, de repartidor a dueño de casino. El menú avisa de cuántas cosas hay para cobrar.
+  de 1, 4 u 8 horas reales con siete puestos, de repartidor a dueño de un equipo de esports. Como mucho se trabajan 8 horas al día
+  (si se deja un turno el mismo día, esas horas se recuperan). El menú avisa de cuántas cosas hay para cobrar.
+- **Mi vida** (`#/life`): cada jugador tiene un personaje que quiere forrarse con lo que le apasiona, CS2 y las skins. Se personaliza
+  (piel, pelo, ropa y un complemento) y sale en su perfil público con su casa, su coche, su reloj, su patrimonio y un título según
+  lo rico que es. Desde ahí se invierte en tres criptomonedas (Bitmoneda, Éter y SkinCoin, de menos a más volátil) y se compran
+  casas, vehículos y relojes: se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. La casa, el vehículo y el reloj
+  que se usan suben el sueldo de los trabajos, hasta un 38 % en total.
 - **Álbumes** (`#/albums`): un premio único por tener a la vez todas las skins de una colección del juego.
 - **Quiz** (`#/quiz`): adivinar una skin por un trozo de su imagen, o su desgaste mirándola en 3D.
 - **Mercado** (`#/market`): los jugadores se venden skins entre ellos, al precio que pongan.
@@ -198,11 +204,15 @@ que no se pueda ganar dinero repitiendo lo mismo.
   | --- | --- | --- |
   | Racha | 1, 2, 4, 6, 10 y 15 €, y una Operation Bravo el séptimo día | `lib/streak.js` |
   | Misiones | 35–40 € al día y 225 € a la semana | `lib/missions.js` |
-  | Trabajos | De 1 a 16 € por hora según el puesto; un 15 % más en el turno de 4 horas y un 30 % en el de 8 | `lib/jobs.js` |
+  | Trabajos | De 1 a 24 € por hora según el puesto; un 15 % más en el turno de 4 horas y un 30 % en el de 8, y hasta un 38 % más por las propiedades de Mi vida. 8 horas al día como mucho | `lib/jobs.js` |
   | Quiz | 0,10 € por racha, hasta 1 € por acierto y 20 € al día | `lib/games/quiz.js` |
   | Álbumes | El 10 % de lo que vale la colección, de 5 a 500 €, una vez cada uno | `lib/albums.js` |
 
   Las skins compradas no cuentan para los álbumes: si no, bastaría con comprarlas, cobrar y venderlas.
+- Mi vida (`lib/life.js`): las propiedades no producen nada; solo suben el sueldo (`PROPERTIES`) y se venden por el 70 % (`RESALE`).
+  El precio de las criptomonedas (`COINS`) no se guarda: sale de un ruido suave a varias escalas, igual para todos, que oscila alrededor
+  de su precio base, así que de media no se gana ni se pierde; comprar y vender cuesta un 1 % (`FEE`). La semilla se cambia con
+  `CRYPTO_SEED` en `.env`. Nada de esto da experiencia.
 - Mercado (`lib/market.js`): la web se queda el 5 %. El precio tiene que estar entre el 80 y el 130 % del de mercado y hace falta el nivel 10:
   si no, serviría para juntar en una cuenta el saldo que se regala a otras. Las compradas antes en la tienda siguen sin valer para contratos.
 - Jefe semanal (`lib/boss.js`): reparte el 4 % de su vida según el daño. Con el 90 % de las cajas y el 3 % de los niveles no llega al 100 %.
@@ -313,6 +323,10 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/earn/job`, `/api/earn/job/collect`, `/api/earn/job/quit` | Empieza un turno, lo cobra o lo deja. Body de job: `{ hours: 1, 4 u 8 }` |
 | POST 🔒 | `/api/earn/farm/collect` | Recoge lo que ha producido la granja |
 | POST 🔒 | `/api/earn/farm/upgrade` | Compra la granja o la mejora. Body: `{ level }` (el siguiente al que se tiene) |
+| GET | `/api/life/market` | Precio de las criptomonedas, su cambio en 24 horas y la gráfica (cada 15 minutos) |
+| POST 🔒 | `/api/life/look` | Guarda el personaje. Body: `{ look: { skin, hair, hairColor, top, topColor, extra } }` (índices) |
+| POST 🔒 | `/api/life/buy`, `/api/life/sell`, `/api/life/use` | Compra, vende o usa una propiedad. Body: `{ kind: house, car o watch, id }` (en use, `id: null` quita el reloj) |
+| POST 🔒 | `/api/life/coin/buy`, `/api/life/coin/sell` | Compra o vende una criptomoneda. Body: `{ coin, amount }` en euros, o `{ coin, all: true }` para venderla toda |
 | GET | `/api/players` | Los 50 jugadores con más skins |
 | GET | `/api/players/:id` | Perfil público: nivel, prestigio, clan, logros, tamaño del inventario y colección |
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |

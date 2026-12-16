@@ -1,5 +1,6 @@
 // Perfil público de cada jugador, con su colección personal, y lista de jugadores
 import { $, app, esc, euro, num as count, api, post, user, setUser, goLogin, load, toast, run, itemCard, avatar, onLeave, stars } from './core.js';
+import { lifeScene } from './life.js';
 
 const PAGE = 300; // skins de la colección que se dibujan de una vez
 const link = (id) => `#/user/${id}`;
@@ -63,6 +64,16 @@ export async function profile(id) {
       </div>
     </div>
     <div class="inv-stats" id="stats"></div>
+    <section class="panel life-profile">
+      ${lifeScene(data.life.look, data.life, 'small')}
+      <div>
+        <h2>${mine ? 'Mi vida' : 'Su vida'} <span class="pill life-rank">${esc(data.life.title)}</span></h2>
+        <p class="muted">Patrimonio: <b>${euro(data.life.worth)}</b></p>
+        <p class="muted">Vive en: ${data.life.house.icon} ${esc(data.life.house.name)} · Se mueve en: ${data.life.car.icon} ${esc(data.life.car.name)}</p>
+        <p class="muted">${data.life.watches ? `Relojes: ${count(data.life.watches)}${data.life.watch ? ` · lleva ${data.life.watch.icon} ${esc(data.life.watch.name)}` : ''}` : 'Sin relojes de lujo… todavía.'}</p>
+        ${mine ? '<a class="btn ghost small" href="#/life">Ir a Mi vida</a>' : ''}
+      </div>
+    </section>
     <section class="panel badges-panel">
       <h2>Logros <span class="muted">${data.achievements.filter((a) => a.at).length} / ${data.achievements.length}</span></h2>
       <div class="badges">${[...data.achievements].sort((a, b) => Boolean(b.at) - Boolean(a.at)).map((a) => `

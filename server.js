@@ -50,6 +50,7 @@ app.use('/api/hall', require('./lib/hall'));
 app.use('/api/clans', require('./lib/clans').router);
 app.use('/api/suggestions', require('./lib/suggestions').router);
 app.use('/api/earn', require('./lib/earn')); // racha, misiones, trabajos y granja
+app.use('/api/life', require('./lib/lifeapi')); // Mi vida: personaje, propiedades y criptomonedas
 require('./lib/world'); // jefe, skin buscada y torneo
 app.use('/api/tournament', require('./lib/tournament').router);
 app.use('/api/inspect', require('./lib/inspect').router);

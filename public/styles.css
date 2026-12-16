@@ -502,6 +502,15 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 }
 .wheel-box.won .wheel-text b { color: var(--win); }
 .wheel-box.lost .wheel-text b { color: #ff7b7b; }
+/* Upgrader fallido: el círculo entero se llena de rojo translúcido */
+.wheel-fail { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(.6);
+  background: radial-gradient(circle, rgba(255, 70, 70, .42) 0%, rgba(220, 40, 40, .32) 62%, rgba(200, 30, 30, .5) 100%);
+  box-shadow: 0 0 0 3px rgba(255, 90, 90, .7), 0 0 40px rgba(255, 50, 50, .45); transition: opacity .25s, transform .35s cubic-bezier(.2, 1.4, .4, 1); }
+.wheel-box.lost .wheel-fail { opacity: 1; transform: scale(1); }
+.wheel-box.lost .wheel-text { z-index: 1; }
+.wheel-box.lost .wheel-text b { font-size: 34px; font-weight: 900; letter-spacing: .06em; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); animation: fail-shake .45s ease-in-out; }
+.wheel-box.lost .wheel-text span { color: #ffd0d0; }
+@keyframes fail-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
 .upgrader { display: grid; grid-template-columns: 1fr minmax(0, 340px) 1fr; gap: 24px; align-items: center; margin-bottom: 32px; }
 .upgrader .btn.big { grid-column: 2; }
@@ -787,7 +796,9 @@ button.slot:hover { border-color: var(--lose); }
 .mission > .btn { min-width: 92px; }
 .mission.done { opacity: .6; }
 .earn .panel > p, .clan-sub + p { margin: -12px 0 12px; font-size: 14px; }
-.job-ranks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.job-today { margin-top: 4px; }
+.job-today b { color: var(--text); }
+.job-ranks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .job-ranks > div {
   display: flex; flex-direction: column; align-items: center; padding: 12px 6px; text-align: center; font-size: 13px;
   background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
@@ -955,3 +966,52 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 .mail-prefs .toggle small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
 .btn.danger { color: var(--lose); }
 .btn.ghost.danger:hover { background: color-mix(in srgb, var(--lose) 18%, var(--surface-2)); }
+
+/* ---------- Mi vida ---------- */
+.life-hero { display: grid; grid-template-columns: minmax(0, 300px) 1fr; gap: 24px; align-items: center; margin-bottom: 20px; }
+.life-left { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.life-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.life-right h2 { margin: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.life-stats { margin-bottom: 0; }
+.life-rank { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); font-size: 13px; }
+.life-scene { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1; border-radius: var(--radius); overflow: hidden;
+  background: linear-gradient(180deg, #24324a 0%, #1c2433 62%, #2a2f24 62%, #20241c 100%); border: 1px solid var(--line); }
+.life-scene .character { position: absolute; left: 50%; bottom: 0; width: 70%; transform: translateX(-50%); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+.life-house { position: absolute; left: 6%; top: 10%; font-size: 72px; line-height: 1; opacity: .85; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .4)); }
+.life-car { position: absolute; right: 4%; bottom: 4%; font-size: 52px; line-height: 1; transform: scaleX(-1); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .5)); }
+.life-watch { position: absolute; right: 6%; top: 8%; font-size: 26px; line-height: 1; background: rgba(0, 0, 0, .35); border-radius: 50%; padding: 8px; }
+.life-scene.small { max-width: 160px; flex: none; }
+.life-scene.small .life-house { font-size: 40px; }
+.life-scene.small .life-car { font-size: 30px; }
+.life-scene.small .life-watch { font-size: 16px; padding: 5px; }
+.life-profile { display: flex; gap: 20px; align-items: center; margin-bottom: 20px; }
+.life-profile h2 { margin: 0 0 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.life-profile p { margin-bottom: 4px; }
+.life-profile b { color: var(--text); }
+.life-editor { margin-bottom: 20px; }
+.life-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 12px 0 16px; }
+.life-options b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; }
+.swatch.active { border-color: var(--text); box-shadow: 0 0 0 3px rgba(255, 255, 255, .15); }
+
+.coins { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 12px 0 28px; }
+.coin { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.coin-head { display: flex; align-items: center; gap: 10px; }
+.coin-head > i { font-size: 26px; font-style: normal; width: 40px; height: 40px; display: grid; place-items: center; background: var(--surface-2); border-radius: 50%; }
+.coin-head small { display: block; }
+.coin-price { margin-left: auto; text-align: right; font-variant-numeric: tabular-nums; }
+.coin-price small { display: block; font-size: 12px; }
+.spark { width: 100%; height: 60px; display: block; }
+.coin-mine { font-size: 13px; }
+.coin-mine b { color: var(--text); }
+.coin-trade { display: flex; gap: 6px; flex-wrap: wrap; }
+.coin-trade .input { flex: 1 1 70px; min-width: 70px; padding: 7px 10px; }
+
+.props { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.prop { display: flex; flex-direction: column; gap: 6px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.prop > i { font-size: 38px; font-style: normal; line-height: 1.1; }
+.prop:not(.owned) > i { filter: grayscale(.6); opacity: .7; }
+.prop.used { border-color: var(--accent); }
+.prop .toolbar { margin-top: auto; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 720px) { .life-hero { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .life-profile { flex-direction: column; text-align: center; } }

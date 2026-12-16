@@ -35,12 +35,13 @@ export function earn() {
       <section class="panel"><h2>Misiones de la semana</h2><p class="muted" id="week-left"></p><div id="weekly-missions"></div></section>
     </div>
     <section class="panel earn-job">
-      <div class="level-head"><div><h2 id="job-title"></h2><p class="muted" id="job-info"></p></div><div class="toolbar" id="job-actions"></div></div>
+      <div class="level-head"><div><h2 id="job-title"></h2><p class="muted" id="job-info"></p><p class="muted job-today" id="job-today"></p></div><div class="toolbar" id="job-actions"></div></div>
       <div class="level-bar" id="job-bar"><i></i></div>
       <div class="job-ranks" id="job-ranks"></div>
     </section>
     <h2>Más formas de ganar</h2>
     <div class="hub">
+      <a class="hub-card" href="#/life"><i aria-hidden="true">🧑</i><b>Mi vida</b><span>Tu personaje: invierte en cripto y cómprate casa, coche y relojes.</span></a>
       <a class="hub-card" href="#/farm"><i aria-hidden="true">⛏️</i><b>Granja de criptos</b><span id="farm-line"></span></a>
       <a class="hub-card" href="#/level"><i aria-hidden="true">⭐</i><b>Paga diaria y nivel</b><span id="level-line"></span></a>
       <a class="hub-card" href="#/albums"><i aria-hidden="true">📚</i><b>Álbumes</b><span>Reúne todas las skins de una colección y cobra un premio.</span></a>
@@ -53,16 +54,18 @@ export function earn() {
   const drawn = new Map();
   const put = (sel, html) => { if (drawn.get(sel) !== html) { drawn.set(sel, html); $(sel).innerHTML = html; } };
   const drawJob = () => {
-    const { current, ranks, rank, shifts, worked } = user.job;
+    const { current, ranks, rank, shifts, worked, today, bonus } = user.job;
+    const free = today.max - today.used;
     const { name, icon } = ranks[rank];
     const next = ranks[rank + 1];
     const wait = current ? left(current.left) : 0;
     $('#job-title').textContent = current ? `${icon} Trabajando de ${name.toLowerCase()}` : `${icon} ${name}`;
     $('#job-info').textContent = current
       ? (wait ? `Turno de ${current.hours} h: terminas en ${clock(wait)}. Puedes cerrar la web.` : `Turno terminado: ${euro(current.pay)} por cobrar.`)
-      : `${num(worked)} ${worked === 1 ? 'hora trabajada' : 'horas trabajadas'}.${next ? ` Te faltan ${num(next.from - worked)} para ascender a ${next.name.toLowerCase()}.` : ' Has llegado a lo más alto.'} Son horas reales, y los turnos largos pagan mejor.`;
+      : `Experiencia laboral: ${num(worked)} ${worked === 1 ? 'hora' : 'horas'}.${next ? ` Te faltan ${num(next.from - worked)} para ascender a ${next.name.toLowerCase()}.` : ' Has llegado a lo más alto.'} Son horas reales, y los turnos largos pagan mejor.`;
+    $('#job-today').innerHTML = `Hoy: <b>${num(today.used)} de ${today.max} h</b> trabajadas${free ? '' : ` · vuelves a poder trabajar en ${clock(left(today.resetIn))}`}${bonus ? ` · <a href="#/life">tu casa, tu coche y tu reloj te suben el sueldo un ${Math.round(bonus * 100)} %</a>` : ' · <a href="#/life">mejora tu casa y tu coche para cobrar más</a>'}`;
     put('#job-actions', !current
-      ? shifts.map((s) => `<button class="btn primary" data-shift="${s.hours}">${s.hours} h · ${euro(s.pay)}</button>`).join('')
+      ? shifts.map((s) => `<button class="btn primary" data-shift="${s.hours}" ${s.allowed ? '' : 'disabled title="Como mucho 8 horas al día"'}>${s.hours} h · ${euro(s.pay)}</button>`).join('')
       : wait ? '<button class="btn ghost" data-quit>Dejar el turno</button>' : `<button class="btn primary" data-collect>Cobrar ${euro(current.pay)}</button>`);
     $('#job-bar').hidden = !current;
     if (current) $('#job-bar i').style.width = `${100 - (wait / (current.hours * 3600000)) * 100}%`;
