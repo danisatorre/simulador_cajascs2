@@ -41,8 +41,15 @@ export async function life() {
     </div></div>
     <section class="panel life-hero">
       <div class="life-left">
+        <div class="chips life-view" id="life-view" hidden>
+          <button class="chip active" data-view="draw">Dibujo</button><button class="chip" data-view="ai">Retrato IA</button>
+        </div>
         <div id="life-scene"></div>
-        <button class="btn ghost small" id="life-edit">Personalizar</button>
+        <div class="toolbar life-actions">
+          <button class="btn ghost small" id="life-edit">Personalizar</button>
+          <button class="btn ghost small" id="life-ai" hidden></button>
+        </div>
+        <p class="muted life-ai-note" id="life-ai-note"></p>
       </div>
       <div class="life-right">
         <h2 id="life-title"></h2>
@@ -76,7 +83,24 @@ export async function life() {
       const coin = coins.find((m) => m.id === c.id);
       return s + (coin ? c.units * coin.price : c.value);
     }, 0);
-    put('#life-scene', lifeScene(draft || l.look, usedProps(l)));
+    const { portrait } = l;
+    if (!portrait.url) view = 'draw';
+    if (draft) view = 'draw'; // al personalizar se ve el dibujo
+    $('#life-view').hidden = !portrait.url;
+    document.querySelectorAll('#life-view .chip').forEach((c) => c.classList.toggle('active', c.dataset.view === view));
+    put('#life-scene', view === 'ai'
+      ? `<div class="life-scene life-portrait"><img src="${esc(portrait.url)}" alt="Retrato de tu personaje hecho por la IA"></div>`
+      : lifeScene(draft || l.look, usedProps(l)));
+    const ai = $('#life-ai');
+    ai.hidden = !portrait.available;
+    if (!generating) {
+      ai.disabled = !portrait.left || Boolean(draft);
+      ai.textContent = portrait.left ? `✨ ${portrait.url ? 'Nuevo retrato' : 'Crear retrato'} con IA (${portrait.left}/${portrait.perDay} hoy)` : 'Sin retratos hasta mañana';
+    }
+    $('#life-ai-note').textContent = !portrait.available ? ''
+      : generating ? 'La IA está creando a tu personaje. Puede tardar hasta un minuto…'
+        : draft ? 'Guarda el personaje antes de crear el retrato.'
+          : portrait.url ? '' : 'La IA crea una persona ficticia con tu piel, tu pelo, tu ropa y tu complemento, delante de tu casa.';
     $('#life-title').innerHTML = `${esc(user.username)} <span class="pill life-rank">${esc(l.title)}</span>`;
     put('#life-stats', [
       [euro(balance + l.props + crypto), 'Patrimonio'],
@@ -90,6 +114,33 @@ export async function life() {
       ${free ? '' : ` (descansas hasta dentro de ${clock(Math.max(0, job.today.resetIn - (Date.now() - user.at)))})`}
       · tus cosas te suben el sueldo un <b>${Math.round(l.bonus * 100)} %</b>`;
   };
+
+  /* ---------- Retrato con IA ---------- */
+  let view = user.life.portrait.url ? 'ai' : 'draw';
+  let generating = false;
+  $('#life-view').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-view]'); if (!b) return;
+    view = b.dataset.view;
+    drawHero();
+  });
+  $('#life-ai').addEventListener('click', async (e) => {
+    const b = e.currentTarget;
+    generating = true;
+    b.disabled = true;
+    b.textContent = 'Creando retrato…';
+    drawHero();
+    try {
+      const { account } = await post('/api/portraits');
+      view = 'ai';
+      setUser(account);
+      toast('¡Tu retrato está listo!', 'good');
+    } catch (err) {
+      toast(err.message, 'bad');
+    } finally {
+      generating = false;
+      if ($('#life-ai')) drawHero();
+    }
+  });
 
   /* ---------- Personalizar ---------- */
   const drawEditor = () => {

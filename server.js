@@ -51,6 +51,7 @@ app.use('/api/clans', require('./lib/clans').router);
 app.use('/api/suggestions', require('./lib/suggestions').router);
 app.use('/api/earn', require('./lib/earn')); // racha, misiones, trabajos y granja
 app.use('/api/transfer', require('./lib/transfer').router); // enviar saldo a otro jugador
+app.use('/api/portraits', require('./lib/portrait').router); // retrato del personaje hecho por la IA
 app.use('/api/life', require('./lib/lifeapi')); // Mi vida: personaje, propiedades y criptomonedas
 require('./lib/world'); // jefe, skin buscada y torneo
 app.use('/api/tournament', require('./lib/tournament').router);

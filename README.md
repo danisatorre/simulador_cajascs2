@@ -57,7 +57,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
   se considera que está si su navegador ha preguntado por avisos en los últimos 2 minutos). Hace falta tener el correo confirmado y
   se puede desactivar en Mi cuenta. En el perfil propio sale lo enviado y recibido últimamente.
 - **Mi vida** (`#/life`): cada jugador tiene un personaje que quiere forrarse con lo que le apasiona, CS2 y las skins. Se personaliza
-  (piel, pelo, ropa y un complemento) y sale en su perfil público con su casa, su coche, su reloj, su patrimonio y un título según
+  (piel, pelo, ropa y un complemento) y la IA puede hacerle un retrato: una persona ficticia con esos rasgos delante de su casa
+  (hasta 3 al día, ver «IA»). Sale en su perfil público con su casa, su coche, su reloj, su patrimonio y un título según
   lo rico que es. Desde ahí se invierte en tres criptomonedas (Bitmoneda, Éter y SkinCoin, de menos a más volátil) y se compran
   casas, coches y relojes de verdad, con su foto (24 vehículos: coches de calle como el Dacia Sandero, el Fiat 500, el Toyota Corolla o
   el SEAT León, y de lujo como el Porsche 911 GT3, el Ferrari SF90 o el Bugatti Chiron; relojes de Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. Al pulsar un coche o un reloj se abre su ficha en una ventana flotante, con la foto en grande,
@@ -109,6 +110,10 @@ concretos que alias como `gemini-flash-latest`, que puede tardar más de un minu
   estampado y un emblema, y la caja se dibuja en SVG. Del emblema solo pasan formas básicas (nada de scripts ni enlaces) y
   las imágenes se sirven sin poder ejecutar nada. Con `GEMINI_IMAGE_MODEL` (de pago) la dibuja ese modelo. Se guardan en
   MongoDB; las que no se usan en ninguna caja se borran al día siguiente.
+- **Retrato del personaje** (`lib/portrait.js`): en Mi vida, la IA crea una foto de una persona ficticia con la piel, el pelo
+  y su color, la ropa y su color y el complemento elegidos, delante de la casa que se usa. Solo funciona con `GEMINI_IMAGE_MODEL`
+  (sin él no sale el botón). Como es de pago, cada jugador puede hacer 3 al día (`PORTRAITS_PER_DAY` en `lib/life.js`); si la IA
+  falla, no cuenta. Se guarda uno por jugador en MongoDB (colección `portraits`) y el nuevo sustituye al anterior.
 
 ## Correos
 
@@ -387,6 +392,8 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | GET 🔒 | `/api/transfer` | Últimos envíos de saldo hechos y recibidos, y cuánto se puede enviar aún hoy |
 | POST 🔒 | `/api/transfer` | Envía saldo. Body: `{ to: id del jugador, amount: euros, message }` |
 | GET | `/api/life/market` | Precio de las criptomonedas, su cambio en 24 horas y la gráfica (cada 15 minutos) |
+| POST 🔒 | `/api/portraits` | Pide a la IA un retrato del personaje (hasta 3 al día). Tarda hasta un minuto |
+| GET | `/api/portraits/:id` | Retrato de un jugador (imagen) |
 | POST 🔒 | `/api/life/look` | Guarda el personaje. Body: `{ look: { skin, hair, hairColor, top, topColor, extra } }` (índices) |
 | POST 🔒 | `/api/life/buy`, `/api/life/sell`, `/api/life/use` | Compra, vende o usa una propiedad. Body: `{ kind: house, car o watch, id }` (en use, `id: null` quita el reloj) |
 | POST 🔒 | `/api/life/coin/buy`, `/api/life/coin/sell` | Compra o vende una criptomoneda. Body: `{ coin, amount }` en euros, o `{ coin, all: true }` para venderla toda |

@@ -1074,3 +1074,11 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 .farm-coin h2 { margin-top: 0; }
 .farm-coin .chips { margin-top: 10px; }
 .farm-coin .chip:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Retrato del personaje hecho por la IA */
+.life-view { justify-content: center; }
+.life-actions { justify-content: center; gap: 6px; flex-wrap: wrap; }
+.life-ai-note { max-width: 300px; text-align: center; font-size: 13px; }
+.life-ai-note:empty { display: none; }
+.life-portrait { background: var(--surface-2); }
+.life-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; animation: fade .4s both; }

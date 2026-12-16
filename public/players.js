@@ -75,7 +75,7 @@ export async function profile(id) {
     </section>` : ''}
     ${mine ? '<section class="panel transfer" id="transfers" hidden><h2>Envíos de saldo</h2><p class="muted" id="transfer-info"></p><div class="transfer-list" id="transfer-list"></div></section>' : ''}
     <section class="panel life-profile">
-      ${lifeScene(data.life.look, data.life, 'small')}
+      ${data.life.portrait ? `<div class="life-scene small life-portrait"><img src="${esc(data.life.portrait)}" alt="Retrato de ${esc(data.username)} hecho por la IA"></div>` : lifeScene(data.life.look, data.life, 'small')}
       <div>
         <h2>${mine ? 'Mi vida' : 'Su vida'} <span class="pill life-rank">${esc(data.life.title)}</span></h2>
         <p class="muted">Patrimonio: <b>${euro(data.life.worth)}</b></p>
