@@ -1015,3 +1015,13 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 .prop .toolbar { margin-top: auto; gap: 6px; flex-wrap: wrap; }
 @media (max-width: 720px) { .life-hero { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .life-profile { flex-direction: column; text-align: center; } }
+
+/* ---------- Enviar saldo ---------- */
+.transfer { margin-bottom: 20px; }
+.transfer-form { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 8px; }
+.transfer-form .input[name=amount] { flex: 0 1 140px; min-width: 100px; }
+.transfer-form .input[name=message] { flex: 1 1 220px; }
+.transfer-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.transfer-list > div { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; padding: 8px 12px; background: var(--surface-2); border-radius: 8px; }
+.transfer-list b { min-width: 90px; font-variant-numeric: tabular-nums; }
+.transfer-list small { margin-left: auto; }

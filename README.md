@@ -50,10 +50,12 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Ganar saldo** (`#/earn`): racha de días (al séptimo, una caja), tres misiones al día y tres a la semana, y trabajos por turnos
   de 1, 4 u 8 horas reales con siete puestos, de repartidor a dueño de un equipo de esports. Como mucho se trabajan 8 horas al día
   (si se deja un turno el mismo día, esas horas se recuperan). El menú avisa de cuántas cosas hay para cobrar.
+- **Enviar saldo**: desde el perfil de otro jugador se le puede mandar saldo con un mensaje opcional. Le llega un aviso (y un
+  correo si no está en la web) y en el perfil propio sale lo enviado y recibido últimamente.
 - **Mi vida** (`#/life`): cada jugador tiene un personaje que quiere forrarse con lo que le apasiona, CS2 y las skins. Se personaliza
   (piel, pelo, ropa y un complemento) y sale en su perfil público con su casa, su coche, su reloj, su patrimonio y un título según
   lo rico que es. Desde ahí se invierte en tres criptomonedas (Bitmoneda, Éter y SkinCoin, de menos a más volátil) y se compran
-  casas, vehículos y relojes: se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. La casa, el vehículo y el reloj
+  casas, vehículos y relojes de verdad (Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. La casa, el vehículo y el reloj
   que se usan suben el sueldo de los trabajos, hasta un 38 % en total.
 - **Álbumes** (`#/albums`): un premio único por tener a la vez todas las skins de una colección del juego.
 - **Quiz** (`#/quiz`): adivinar una skin por un trozo de su imagen, o su desgaste mirándola en 3D.
@@ -213,6 +215,9 @@ que no se pueda ganar dinero repitiendo lo mismo.
   El precio de las criptomonedas (`COINS`) no se guarda: sale de un ruido suave a varias escalas, igual para todos, que oscila alrededor
   de su precio base, así que de media no se gana ni se pierde; comprar y vender cuesta un 1 % (`FEE`). La semilla se cambia con
   `CRYPTO_SEED` en `.env`. Nada de esto da experiencia.
+- Envíos de saldo (`lib/transfer.js`): hace falta el nivel 10 (`LEVEL`, o haber hecho prestigio), como en el mercado, para que no
+  sirva abrir cuentas solo para pasarle a la principal lo que se gana gratis. Como mucho 10.000 € al día por jugador (`DAILY`) y 1 €
+  como mínimo. No hay comisión.
 - Mercado (`lib/market.js`): la web se queda el 5 %. El precio tiene que estar entre el 80 y el 130 % del de mercado y hace falta el nivel 10:
   si no, serviría para juntar en una cuenta el saldo que se regala a otras. Las compradas antes en la tienda siguen sin valer para contratos.
 - Jefe semanal (`lib/boss.js`): reparte el 4 % de su vida según el daño. Con el 90 % de las cajas y el 3 % de los niveles no llega al 100 %.
@@ -307,7 +312,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | PUT, DELETE 🔒 | `/api/account/avatar` | Cambia o quita la foto. Body: JPEG de hasta 512×512 y 200 KB |
 | POST 🔒 | `/api/account/email` | Body: `{ email, password }`. El nuevo queda sin confirmar y al anterior le llega un aviso |
 | POST 🔒 | `/api/account/verify-email` | Vuelve a mandar el correo para confirmar la dirección |
-| POST 🔒 | `/api/account/email-prefs` | Body: `{ suggestions, market, clans, farm }` (true o false) |
+| POST 🔒 | `/api/account/email-prefs` | Body: `{ suggestions, market, clans, farm, transfers }` (true o false) |
 | POST | `/api/auth/forgot` | Body: `{ email }`. Manda el enlace para elegir otra contraseña |
 | POST | `/api/auth/reset` | Body: `{ token, password }`. Cierra todas las sesiones y entra |
 | GET | `/api/email/verify` | Enlace del correo para confirmarlo. Query: `t` |
@@ -323,6 +328,8 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/earn/job`, `/api/earn/job/collect`, `/api/earn/job/quit` | Empieza un turno, lo cobra o lo deja. Body de job: `{ hours: 1, 4 u 8 }` |
 | POST 🔒 | `/api/earn/farm/collect` | Recoge lo que ha producido la granja |
 | POST 🔒 | `/api/earn/farm/upgrade` | Compra la granja o la mejora. Body: `{ level }` (el siguiente al que se tiene) |
+| GET 🔒 | `/api/transfer` | Últimos envíos de saldo hechos y recibidos, y cuánto se puede enviar aún hoy |
+| POST 🔒 | `/api/transfer` | Envía saldo. Body: `{ to: id del jugador, amount: euros, message }` |
 | GET | `/api/life/market` | Precio de las criptomonedas, su cambio en 24 horas y la gráfica (cada 15 minutos) |
 | POST 🔒 | `/api/life/look` | Guarda el personaje. Body: `{ look: { skin, hair, hairColor, top, topColor, extra } }` (índices) |
 | POST 🔒 | `/api/life/buy`, `/api/life/sell`, `/api/life/use` | Compra, vende o usa una propiedad. Body: `{ kind: house, car o watch, id }` (en use, `id: null` quita el reloj) |

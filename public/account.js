@@ -7,6 +7,7 @@ const MAIL_PREFS = {
   market: ['Ventas en el mercado', 'Cuando alguien compra una skin que tenías a la venta.'],
   clans: ['Cambios en mi clan', 'Si te expulsan, te dan permisos, pasas a ser el líder o retan a tu clan.'],
   farm: ['Granja de criptos llena', 'Cuando se llena y deja de producir hasta que la recoges.'],
+  transfers: ['Saldo que me envían', 'Cuando otro jugador te manda saldo.'],
 };
 // Recorta la imagen al cuadrado central y la reduce
 async function toAvatar(file) {

@@ -64,6 +64,16 @@ export async function profile(id) {
       </div>
     </div>
     <div class="inv-stats" id="stats"></div>
+    ${!mine && user ? `<section class="panel transfer">
+      <h2>Enviar saldo a ${esc(data.username)}</h2>
+      <form class="transfer-form" id="transfer">
+        <input class="input" name="amount" type="number" min="1" step="0.01" placeholder="€" aria-label="Euros" required>
+        <input class="input" name="message" maxlength="100" placeholder="Mensaje (opcional)" aria-label="Mensaje">
+        <button class="btn primary">Enviar</button>
+      </form>
+      <p class="muted" id="transfer-info"></p>
+    </section>` : ''}
+    ${mine ? '<section class="panel transfer" id="transfers" hidden><h2>Envíos de saldo</h2><p class="muted" id="transfer-info"></p><div class="transfer-list" id="transfer-list"></div></section>' : ''}
     <section class="panel life-profile">
       ${lifeScene(data.life.look, data.life, 'small')}
       <div>
@@ -103,6 +113,35 @@ export async function profile(id) {
       toast('Ha vuelto a tu inventario', 'good');
       items = items.filter((it) => it.uid !== uid);
       if ($('#collection')) draw();
+    });
+  });
+  /* ---------- Enviar saldo ---------- */
+  const loadTransfers = async () => {
+    const t = await load(api('/api/transfer'));
+    if (!$('#transfer-info')) return;
+    $('#transfer-info').textContent = `Hace falta el nivel ${t.level}. Puedes enviar hasta ${euro(t.daily)} al día: hoy te quedan ${euro(t.left)}.`;
+    if (!mine) return;
+    $('#transfers').hidden = false;
+    $('#transfer-list').innerHTML = t.history.map((h) => `
+      <div class="${h.sent ? 'sent' : 'got'}">
+        <b class="${h.sent ? 'bad' : 'good'}">${h.sent ? '−' : '+'}${euro(h.amount)}</b>
+        <span>${h.sent ? 'A' : 'De'} <a href="${link(h.id)}">${esc(h.username)}</a>${h.message ? ` · «${esc(h.message)}»` : ''}</span>
+        <small class="muted">${new Date(h.at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</small>
+      </div>`).join('') || '<p class="muted">Aún no has enviado ni recibido saldo. Para enviar, entra en el perfil de otro jugador.</p>';
+  };
+  if (user) loadTransfers().catch(() => {});
+  $('#transfer')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const amount = Number(form.amount.value);
+    if (!(amount >= 1)) { toast('Envía 1 € como mínimo', 'bad'); return; }
+    if (!confirm(`¿Enviar ${euro(amount)} a ${data.username}? No se puede deshacer.`)) return;
+    run(form.querySelector('button'), async () => {
+      const res = await post('/api/transfer', { to: data.id, amount, message: form.message.value });
+      setUser(res.account);
+      toast(`Has enviado ${euro(res.amount)} a ${res.to}`, 'good');
+      form.reset();
+      loadTransfers().catch(() => {});
     });
   });
   $('#withdraw')?.addEventListener('click', () => playVideo('dQw4w9WgXcQ'));
