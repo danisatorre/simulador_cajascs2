@@ -28,6 +28,7 @@ import { clans } from './clans.js';
 import { players, profile, collection } from './players.js';
 import { admin } from './admin.js';
 import { suggestions } from './suggestions.js';
+import { forgot, reset } from './recover.js';
 import './feed.js';
 import './chat.js';
 import './ai.js';
@@ -482,6 +483,7 @@ function authPage(mode) {
         <label>Nombre de usuario<input class="input" name="username" autocomplete="username" minlength="3" maxlength="20" required></label>`
     : '<label>Correo o nombre de usuario<input class="input" name="login" autocomplete="username" required></label>'}
       <label>Contraseña<input class="input" name="password" type="password" autocomplete="${isNew ? 'new-password' : 'current-password'}" ${isNew ? 'minlength="8" placeholder="Mínimo 8 caracteres"' : ''} maxlength="128" required></label>
+      ${isNew ? '' : '<a class="auth-forgot" href="#/forgot">¿Has olvidado la contraseña?</a>'}
       <p class="auth-error" id="auth-error" role="alert" hidden></p>
       <button class="btn primary big">${isNew ? 'Crear cuenta' : 'Entrar'}</button>
       <p class="muted">${isNew ? '¿Ya tienes cuenta? <a href="#/login">Inicia sesión</a>' : '¿No tienes cuenta? <a href="#/register">Regístrate</a>'}</p>
@@ -510,6 +512,7 @@ function authPage(mode) {
       // La cuenta ya está creada: si la foto falla, se puede añadir después
       if (photo) await uploadAvatar(photo).then((res) => setUser(res.account), showError);
       leaveLogin();
+      if (isNew) toast(`Te hemos enviado un correo a ${data.user.email} para confirmar tu dirección`, 'good', 8000);
     } catch (err) {
       $('#auth-error').textContent = err.message;
       $('#auth-error').hidden = false;
@@ -527,7 +530,7 @@ $('#account').addEventListener('click', async (e) => {
 });
 
 /* ---------- Router ---------- */
-const pages = { store, market, games, quiz, earn, events, hall, albums, clans, suggestions, farm, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
+const pages = { store, market, games, quiz, earn, events, hall, albums, clans, suggestions, farm, case: casePage, inventory, login: () => authPage('login'), register: () => authPage('register'), forgot, reset, upgrader, contract, roulette, crash, jackpot, battles, battle, plinko, hilo, gallina, level, players, user: profile, collection, account, admin };
 const navOf = {
   case: 'cases', battle: 'battles', user: 'collection', players: 'collection', hall: 'events',
   upgrader: 'games', contract: 'games', crash: 'games', plinko: 'games', roulette: 'games', jackpot: 'games', hilo: 'games', gallina: 'games', quiz: 'games',

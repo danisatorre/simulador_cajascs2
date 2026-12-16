@@ -943,3 +943,15 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* ---------- Correo: recuperar la contraseña, Mi cuenta y bloqueos ---------- */
+.auth-forgot { align-self: flex-end; margin-top: -8px; font-size: 13px; }
+.mail-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.mail-status .pill { padding: 3px 9px; font-weight: 600; }
+.mail-prefs { display: flex; flex-direction: column; gap: 14px; }
+.form .mail-prefs label.toggle { flex-direction: row; align-items: flex-start; gap: 12px; }
+.mail-prefs .toggle input { flex: none; margin-top: 2px; }
+.mail-prefs .toggle b { display: block; color: var(--text); font-weight: 600; font-size: 14px; }
+.mail-prefs .toggle small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.btn.danger { color: var(--lose); }
+.btn.ghost.danger:hover { background: color-mix(in srgb, var(--lose) 18%, var(--surface-2)); }

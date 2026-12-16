@@ -33,6 +33,7 @@ app.use(express.json({ limit: '1mb' })); // en el upgrader se puede apostar el i
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: 0, index: false }));
 
 app.use('/api/auth', auth.router);
+app.use('/api/email', require('./lib/mail').router); // enlaces de los correos: confirmar el correo y darse de baja
 app.get('/api/live/:topic', live.handler);
 app.use('/api/account', account);
 app.get('/api/avatars/:id', sendAvatar);
@@ -261,6 +262,8 @@ app.listen(PORT, () => {
 getDb()
   .then(() => console.log('Conectado a MongoDB'))
   .catch((err) => console.error('MongoDB no disponible (¿has ejecutado "docker compose up -d"?):', err.message));
+// Avisos por correo a quien no está en la web y aviso de la granja llena
+require('./lib/mail').startWorkers();
 // Comprueba cada 10 minutos si toca la descarga diaria de precios, aunque no haya visitas
 refreshPrices();
 setInterval(refreshPrices, 10 * 60 * 1000);

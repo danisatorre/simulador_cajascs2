@@ -355,18 +355,39 @@ export async function admin() {
       <div class="admin-row">
         ${avatar(u)}
         <a href="#/user/${esc(u.id)}">${esc(u.username)}<small>Nv. ${num(u.level)} · desde el ${new Date(u.createdAt).toLocaleDateString('es-ES')}</small></a>
-        ${u.role === 'admin' ? '<span class="pill">Admin</span>' : `<button class="btn ghost small" data-grant="${esc(u.id)}">Hacer admin</button>`}
+        ${u.role === 'admin' ? '<span class="pill">Admin</span>' : u.blocked
+    ? `<span class="pill off">Bloqueado</span><button class="btn ghost small" data-unblock="${esc(u.id)}">Desbloquear</button>`
+    : `<button class="btn ghost small" data-grant="${esc(u.id)}">Hacer admin</button><button class="btn ghost small danger" data-block="${esc(u.id)}">Bloquear</button>`}
       </div>`).join('') || '<p class="muted">No hay usuarios que coincidan.</p>';
   });
   $('#uq').addEventListener('input', findUsers.later);
   $('#users').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-grant]'); if (!btn) return;
-    const target = users.find((u) => u.id === btn.dataset.grant);
-    if (!confirm(`¿Hacer administrador a ${target.username}? Podrá crear, editar y eliminar cajas y nombrar a otros administradores.`)) return;
+    const btn = e.target.closest('[data-grant], [data-block], [data-unblock]'); if (!btn) return;
+    const target = users.find((u) => u.id === (btn.dataset.grant || btn.dataset.block || btn.dataset.unblock));
+    const done = async (text) => {
+      toast(text, 'good');
+      if (form.isConnected) await findUsers.now();
+    };
+    if (btn.dataset.block) {
+      const reason = prompt(`¿Bloquear a ${target.username}? No podrá entrar, se cerrarán sus sesiones y se retirarán sus anuncios del mercado. Le llegará un correo con el motivo.\n\nMotivo (opcional):`);
+      if (reason === null) return;
+      run(btn, async () => {
+        await post(`/api/admin/users/${target.id}/block`, { blocked: true, reason });
+        await done(`${target.username} está bloqueado`);
+      });
+      return;
+    }
+    if (btn.dataset.unblock) {
+      run(btn, async () => {
+        await post(`/api/admin/users/${target.id}/block`, { blocked: false });
+        await done(`${target.username} ya puede volver a entrar`);
+      });
+      return;
+    }
+    if (!confirm(`¿Hacer administrador a ${target.username}? Podrá crear, editar y eliminar cajas, bloquear cuentas y nombrar a otros administradores. Le llegará un correo.`)) return;
     run(btn, async () => {
       await post(`/api/admin/users/${target.id}/admin`);
-      toast(`${target.username} ya es administrador`, 'good');
-      if (form.isConnected) await findUsers.now();
+      await done(`${target.username} ya es administrador`);
     });
   });
 

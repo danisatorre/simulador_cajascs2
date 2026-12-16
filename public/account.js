@@ -1,7 +1,13 @@
-// Datos de la cuenta: foto, nombre y contraseña
+// Datos de la cuenta: foto, nombre, contraseña, correo y avisos por correo
 import { $, app, esc, euro, num, api, post, user, setUser, goLogin, toast, run, showError, avatar } from './core.js';
 
 const SIDE = 256;
+const MAIL_PREFS = {
+  suggestions: ['Respuestas a mis sugerencias', 'Cuando un administrador responde o revisa una idea tuya.'],
+  market: ['Ventas en el mercado', 'Cuando alguien compra una skin que tenías a la venta.'],
+  clans: ['Cambios en mi clan', 'Si te expulsan, te dan permisos, pasas a ser el líder o retan a tu clan.'],
+  farm: ['Granja de criptos llena', 'Cuando se llena y deja de producir hasta que la recoges.'],
+};
 // Recorta la imagen al cuadrado central y la reduce
 async function toAvatar(file) {
   const img = await createImageBitmap(file).catch(() => { throw new Error('No se ha podido leer esa imagen. Prueba con un JPG o un PNG.'); });
@@ -56,10 +62,19 @@ export function account() {
         </form>
         <p class="muted">Se cerrará la sesión en tus otros dispositivos.</p>
       </section>
+      <section class="panel form" id="mail-panel"></section>
+      <section class="panel form">
+        <h2>Avisos por correo</h2>
+        <p class="muted">Solo te llegan si no estás en la web en ese momento, juntos en un correo y como mucho uno cada 3 horas. Los avisos de seguridad de tu cuenta te llegan siempre.</p>
+        <div class="mail-prefs" id="mail-prefs">
+          ${Object.entries(MAIL_PREFS).map(([key, [label, help]]) => `
+            <label class="toggle"><input type="checkbox" name="${key}" ${user.emailPrefs?.[key] !== false ? 'checked' : ''}><span><b>${label}</b><small>${help}</small></span></label>`).join('')}
+        </div>
+        <p class="muted" id="prefs-note"></p>
+      </section>
       <section class="panel">
         <h2>Datos de la cuenta</h2>
         <dl class="account-data">
-          <dt>Correo</dt><dd>${esc(user.email)}</dd>
           <dt>Cuenta creada</dt><dd>${new Date(user.createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
           <dt>Saldo</dt><dd>${euro(user.balance)}</dd>
           <dt>Nivel</dt><dd><a href="#/level">${num(user.level.level)}</a></dd>
@@ -105,5 +120,53 @@ export function account() {
       toast('Contraseña cambiada', 'good');
     });
   });
+  drawMail();
+  $('#mail-prefs').addEventListener('change', async (e) => {
+    const input = e.target;
+    input.disabled = true;
+    try {
+      setUser((await post('/api/account/email-prefs', { [input.name]: input.checked })).account);
+      toast(input.checked ? 'Te avisaremos por correo' : 'Ya no te llegará ese aviso', 'good');
+    } catch (err) {
+      input.checked = !input.checked;
+      showError(err);
+    } finally { input.disabled = false; }
+  });
   drawPhoto();
+}
+
+// Correo: si está confirmado, reenviar la confirmación y cambiarlo
+function drawMail() {
+  const panel = $('#mail-panel');
+  if (!panel) return;
+  panel.innerHTML = `
+    <h2>Correo</h2>
+    <div class="mail-status">
+      <b>${esc(user.email)}</b>
+      ${user.emailVerified ? '<span class="pill good">Confirmado</span>' : '<span class="pill off">Sin confirmar</span>'}
+    </div>
+    ${user.emailVerified ? '<p class="muted">Lo usamos para recuperar tu contraseña y para los avisos que elijas. Solo lo ves tú.</p>' : `
+      <p class="muted">Confírmalo para poder recuperar la contraseña y recibir avisos. Te enviamos un enlace al registrarte; si no lo encuentras, mira en spam o pide otro.</p>
+      <button class="btn ghost small" id="verify-again" type="button">Reenviar correo de confirmación</button>`}
+    <form id="email-form" class="form">
+      <label>Correo nuevo<input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label>Contraseña actual<input class="input" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <button class="btn primary">Cambiar correo</button>
+    </form>
+    <p class="muted">Te enviaremos un enlace al correo nuevo para confirmarlo, y un aviso al anterior.</p>`;
+  $('#prefs-note').textContent = user.emailVerified ? '' : 'Confirma tu correo para que te lleguen estos avisos.';
+  $('#prefs-note').hidden = user.emailVerified;
+  $('#verify-again')?.addEventListener('click', (e) => run(e.currentTarget, async () => {
+    await post('/api/account/verify-email');
+    toast(`Te hemos enviado el enlace a ${user.email}`, 'good', 6000);
+  }));
+  $('#email-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    run($('button', form), async () => {
+      setUser((await post('/api/account/email', Object.fromEntries(new FormData(form)))).account);
+      toast(`Correo cambiado. Confírmalo con el enlace que te hemos enviado a ${user.email}`, 'good', 8000);
+      drawMail();
+    });
+  });
 }

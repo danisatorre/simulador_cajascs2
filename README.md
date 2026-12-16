@@ -7,7 +7,7 @@ Web hecha con Node.js + Express que simula la apertura de cajas de Counter-Strik
 Requiere Node.js 20.19 o superior y Docker.
 
 ```bash
-cp .env.example .env      # y rellena MONGO_PASSWORD (openssl rand -hex 24) y, si quieres IA, GEMINI_API_KEY
+cp .env.example .env      # y rellena MONGO_PASSWORD (openssl rand -hex 24) y, si quieres, GEMINI_API_KEY y RESEND_API_KEY
 docker compose up -d      # MongoDB
 npm install
 npm start                 # http://localhost:4000 (PORT en .env)
@@ -95,6 +95,26 @@ concretos que alias como `gemini-flash-latest`, que puede tardar más de un minu
   estampado y un emblema, y la caja se dibuja en SVG. Del emblema solo pasan formas básicas (nada de scripts ni enlaces) y
   las imágenes se sirven sin poder ejecutar nada. Con `GEMINI_IMAGE_MODEL` (de pago) la dibuja ese modelo. Se guardan en
   MongoDB; las que no se usan en ninguna caja se borran al día siguiente.
+
+## Correos
+
+Se envían con [Resend](https://resend.com) por su API HTTP, sin ningún paquete más (`lib/mailer.js`). En el `.env`:
+`RESEND_API_KEY`, `MAIL_FROM` (remitente, de un dominio verificado en Resend) y `MAIL_REPLY_TO` (a dónde van las
+respuestas). Los enlaces usan `PUBLIC_URL`. Sin la clave la web funciona igual: no se envía nada y se escribe en la
+consola qué se habría enviado, con sus enlaces, para probar en local. Las plantillas están en `lib/mailtemplates.js`.
+
+- **Cuenta** (llegan siempre): confirmar el correo al registrarse o al cambiarlo (el enlace caduca en 48 horas),
+  bienvenida al confirmarlo por primera vez y enlace para restablecer la contraseña (`#/forgot`, caduca en 1 hora y
+  cierra todas las sesiones). Los enlaces son de un solo uso y en la base de datos solo se guarda su hash (`mailTokens`).
+- **Seguridad** (llegan siempre): contraseña cambiada, correo cambiado (a la dirección anterior) e inicio de sesión desde
+  un navegador nuevo. Cada navegador lleva un identificador en la cookie `cajas_device`; la cuenta recuerda los 10 últimos.
+- **Moderación** (llegan siempre): cuenta bloqueada, con el motivo, y rol de administrador. Una cuenta bloqueada no puede
+  entrar: se cierran sus sesiones y se retiran sus anuncios del mercado. Los administradores no se pueden bloquear.
+- **Avisos mientras no está** (se eligen en Mi cuenta): respuestas a sus sugerencias, ventas en el mercado, cambios en
+  su clan (expulsión, permiso de invitar, pasar a ser líder, reto de guerra) y granja llena. Salen de `notify()` y se
+  guardan en `mailQueue`; si el navegador los recoge, se borran de ahí. Si no ha pasado por la web en 10 minutos, se
+  juntan en un solo correo, como mucho uno cada 3 horas, y solo con el correo confirmado. Cada uno lleva un enlace para
+  darse de baja y la cabecera `List-Unsubscribe`.
 
 ## Tarjeta al compartir
 
@@ -273,6 +293,13 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/account/username` | Body: `{ username }` |
 | POST 🔒 | `/api/account/password` | Body: `{ current, password }`. Cierra las demás sesiones |
 | PUT, DELETE 🔒 | `/api/account/avatar` | Cambia o quita la foto. Body: JPEG de hasta 512×512 y 200 KB |
+| POST 🔒 | `/api/account/email` | Body: `{ email, password }`. El nuevo queda sin confirmar y al anterior le llega un aviso |
+| POST 🔒 | `/api/account/verify-email` | Vuelve a mandar el correo para confirmar la dirección |
+| POST 🔒 | `/api/account/email-prefs` | Body: `{ suggestions, market, clans, farm }` (true o false) |
+| POST | `/api/auth/forgot` | Body: `{ email }`. Manda el enlace para elegir otra contraseña |
+| POST | `/api/auth/reset` | Body: `{ token, password }`. Cierra todas las sesiones y entra |
+| GET | `/api/email/verify` | Enlace del correo para confirmarlo. Query: `t` |
+| GET, POST | `/api/email/unsubscribe` | Darse de baja de los avisos. Query: `u`, `k` |
 | GET | `/api/avatars/:id` | Foto de perfil |
 | GET 🔒 | `/api/inventory` | Inventario con precios actuales |
 | POST 🔒 | `/api/inventory/sell` | Vende. Body: `{ uids }` o `{ all: true }` |
@@ -334,7 +361,8 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🛡️ | `/api/admin/suggestions/:id/reply` | Responde o cambia la respuesta, y avisa a quien la envió. Body: `{ text }` (vacío, la quita) |
 | DELETE 🛡️ | `/api/admin/suggestions/:id` | Elimina una sugerencia |
 | GET 🛡️ | `/api/admin/users` | Usuarios y su rol. Query: `q` (parte del nombre o correo completo) |
-| POST 🛡️ | `/api/admin/users/:id/admin` | Le da el rol `admin` |
+| POST 🛡️ | `/api/admin/users/:id/admin` | Le da el rol `admin` y le avisa por correo |
+| POST 🛡️ | `/api/admin/users/:id/block` | Body: `{ blocked, reason }`. Al bloquear le avisa por correo |
 | GET 🛡️ | `/api/admin/items` | Skins para las cajas personalizadas. Query: `q`, `rarity` |
 | POST 🛡️ | `/api/admin/cases` | Crea una caja. Body: `{ name, items: [id], odds: { grado: peso }, image: id de una caja o skin, o dirección de una imagen de la IA }` |
 | POST 🛡️ | `/api/admin/cases/ai` | La IA propone una caja (nombre, tema, skins, pesos e imagen) sin crearla. Body: `{ instructions }` (opcional) |
