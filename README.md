@@ -110,6 +110,8 @@ consola qué se habría enviado, con sus enlaces, para probar en local. Las plan
   un navegador nuevo. Cada navegador lleva un identificador en la cookie `cajas_device`; la cuenta recuerda los 10 últimos.
 - **Moderación** (llegan siempre): cuenta bloqueada, con el motivo, y rol de administrador. Una cuenta bloqueada no puede
   entrar: se cierran sus sesiones y se retiran sus anuncios del mercado. Los administradores no se pueden bloquear.
+- **Sugerencias nuevas** (llegan siempre, solo a los administradores): cada uno recibe la sugerencia en cuanto se envía,
+  menos el que la ha escrito.
 - **Avisos mientras no está** (se eligen en Mi cuenta): respuestas a sus sugerencias, ventas en el mercado, cambios en
   su clan (expulsión, permiso de invitar, pasar a ser líder, reto de guerra) y granja llena. Salen de `notify()` y se
   guardan en `mailQueue`; si el navegador los recoge, se borran de ahí. Si no ha pasado por la web en 10 minutos, se
