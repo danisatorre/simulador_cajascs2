@@ -1,6 +1,6 @@
 // Mi vida: tu personaje quiere forrarse con lo que le apasiona, CS2 y las skins. Trabaja (8 horas al
 // día como mucho), invierte en criptomonedas, apuesta en las cajas y se compra casa, coche y relojes.
-import { $, app, esc, euro, num, api, post, user, setUser, goLogin, onUser, onLeave, every, toast, run, clock } from './core.js';
+import { $, app, esc, euro, num, api, post, user, setUser, refreshUser, goLogin, onUser, onLeave, every, toast, run, clock } from './core.js';
 import { characterSVG } from './character.js';
 
 const KINDS = [['house', 'Casas', 'casa'], ['car', 'Vehículos', 'vehículo'], ['watch', 'Relojes', 'reloj']];
@@ -94,11 +94,12 @@ export async function life() {
     const ai = $('#life-ai');
     ai.hidden = !portrait.available;
     if (!generating) {
-      ai.disabled = !portrait.left || Boolean(draft);
-      ai.textContent = portrait.left ? `✨ ${portrait.url ? 'Nuevo retrato' : 'Crear retrato'} con IA (${portrait.left}/${portrait.perDay} hoy)` : 'Sin retratos hasta mañana';
+      ai.disabled = !portrait.left || Boolean(draft) || portrait.paused;
+      ai.textContent = portrait.paused ? '✨ Retratos con IA en pausa' : portrait.left ? `✨ ${portrait.url ? 'Nuevo retrato' : 'Crear retrato'} con IA (${portrait.left}/${portrait.perDay} hoy)` : 'Sin retratos hasta mañana';
     }
     $('#life-ai-note').textContent = !portrait.available ? ''
       : generating ? 'La IA está creando a tu personaje. Puede tardar hasta un minuto…'
+        : portrait.paused ? 'Ahora mismo la IA de la web no puede crear imágenes (su clave de Gemini es del plan gratuito). Vuelve a probar más tarde.'
         : draft ? 'Guarda el personaje antes de crear el retrato.'
           : portrait.url ? '' : 'La IA crea una persona ficticia con tu piel, tu pelo, tu ropa y tu complemento, delante de tu casa.';
     $('#life-title').innerHTML = `${esc(user.username)} <span class="pill life-rank">${esc(l.title)}</span>`;
@@ -135,7 +136,8 @@ export async function life() {
       setUser(account);
       toast('¡Tu retrato está listo!', 'good');
     } catch (err) {
-      toast(err.message, 'bad');
+      toast(err.message, 'bad', 9000);
+      refreshUser().catch(() => {}); // por si los retratos se han quedado en pausa
     } finally {
       generating = false;
       if ($('#life-ai')) drawHero();
