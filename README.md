@@ -113,7 +113,10 @@ concretos que alias como `gemini-flash-latest`, que puede tardar más de un minu
   MongoDB; las que no se usan en ninguna caja se borran al día siguiente.
 - **Retrato del personaje** (`lib/portrait.js`): en Mi vida, la IA crea una foto de una persona ficticia con la piel, el pelo
   y su color, la ropa y su color y el complemento elegidos, delante de la casa que se usa. Se hace
-  gratis con [Pollinations](https://pollinations.ai), sin clave: solo se le manda la descripción del aspecto, ningún dato del
+  con [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/) (modelo FLUX.1 schnell) si están
+  `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`: su plan gratuito da 10.000 neuronas al día y cada retrato gasta unas 43
+  (unos 230 al día). Si no están, se acaba el cupo del día (se renueva a las 00:00 UTC) o falla, se usa
+  [Pollinations](https://pollinations.ai), gratis y sin clave: solo se le manda la descripción del aspecto, ningún dato del
   jugador. Su plan gratuito hace una imagen cada 45 s para todo el servidor y le pone su marca de agua, así que los retratos van
   de uno en uno; si hay cola y no da tiempo, se avisa de cuántos segundos esperar. Con `POLLINATIONS_API_KEY` (la clave secreta `sk_…` de
   enter.pollinations.ai/keys) se usa su API de pago `gen.pollinations.ai` con `POLLINATIONS_MODEL` (por defecto
