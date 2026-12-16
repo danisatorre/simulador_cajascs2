@@ -55,7 +55,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Mi vida** (`#/life`): cada jugador tiene un personaje que quiere forrarse con lo que le apasiona, CS2 y las skins. Se personaliza
   (piel, pelo, ropa y un complemento) y sale en su perfil público con su casa, su coche, su reloj, su patrimonio y un título según
   lo rico que es. Desde ahí se invierte en tres criptomonedas (Bitmoneda, Éter y SkinCoin, de menos a más volátil) y se compran
-  casas, vehículos y relojes de verdad (Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. La casa, el vehículo y el reloj
+  casas, vehículos y relojes de verdad, con su foto (Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. La casa, el vehículo y el reloj
   que se usan suben el sueldo de los trabajos, hasta un 38 % en total.
 - **Álbumes** (`#/albums`): un premio único por tener a la vez todas las skins de una colección del juego.
 - **Quiz** (`#/quiz`): adivinar una skin por un trozo de su imagen, o su desgaste mirándola en 3D.
@@ -250,6 +250,23 @@ cada uno su apuesta. Por eso la web debe correr en **un solo proceso**: con pm2,
 
 Misiones, logros, jefe, skin buscada, salón de la fama y clanes no tocan los juegos: escuchan lo que estos anuncian (`lib/events.js`). Un
 juego nuevo solo tiene que llamar a `emit`.
+
+## Fotos de los relojes
+
+Están en `public/watches/` y son de [Wikimedia Commons](https://commons.wikimedia.org), con licencia libre. En la web se enseña
+debajo de cada una su autor y su licencia, con un enlace al archivo original (`photo` en `PROPERTIES` de `lib/life.js`).
+
+| Reloj | Autor | Licencia |
+| --- | --- | --- |
+| Casio F-91W | Ashley Pomeroy | CC BY-SA 3.0 |
+| Casio G-Shock DW-5600E | Simon Le Bon y Pittigrilli | Dominio público |
+| Tissot PRX | Clyde94 | CC BY-SA 4.0 |
+| TAG Heuer Carrera | Pinback66 | CC BY-SA 3.0 |
+| Rolex Submariner | Dr.K. | CC BY-SA 3.0 |
+| Rolex Daytona de oro | Alesili | CC BY-SA 3.0 |
+| Audemars Piguet Royal Oak | OpaleHorse | CC BY-SA 4.0 |
+| Patek Philippe Nautilus | Patek Philippe SA | CC BY-SA 4.0 |
+| Richard Mille RM 030 | Y.Leclercq | CC BY-SA 4.0 |
 
 ## MongoDB
 

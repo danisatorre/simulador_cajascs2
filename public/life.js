@@ -26,7 +26,7 @@ export function lifeScene(look, { house, car, watch } = {}, cls = '') {
     ${house ? `<span class="life-house" title="${esc(house.name)}">${house.icon}</span>` : ''}
     ${characterSVG(look)}
     ${car ? `<span class="life-car" title="${esc(car.name)}">${car.icon}</span>` : ''}
-    ${watch ? `<span class="life-watch" title="${esc(watch.name)}">${watch.icon}</span>` : ''}
+    ${watch ? `<span class="life-watch" title="${esc(watch.name)}">${watch.image ? `<img src="${esc(watch.image)}" alt="">` : watch.icon}</span>` : ''}
   </div>`;
 }
 const usedProps = (life) => Object.fromEntries(KINDS.map(([kind]) => [kind, life.properties[kind].find((p) => p.used)]));
@@ -192,10 +192,11 @@ export async function life() {
            ${p.base ? '' : `<button class="btn ghost small" data-sell>Vender · ${euro(p.price * resale)}</button>`}`
         : `<button class="btn primary small" data-buy ${missing > 0.001 ? 'disabled' : ''}>${missing > 0.001 ? `Te faltan ${euro(missing)}` : `Comprar · ${euro(p.price)}`}</button>`;
       return `<div class="prop ${p.owned ? 'owned' : ''} ${p.used ? 'used' : ''}" data-id="${p.id}">
-        <i aria-hidden="true">${p.icon}</i>
+        ${p.image ? `<img class="prop-photo" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : `<i aria-hidden="true">${p.icon}</i>`}
         <b>${esc(p.name)}</b>
         <span class="muted">${p.base ? 'Lo que tienes de serie' : euro(p.price)}${p.bonus ? ` · <span class="good">+${p.bonus} % de sueldo</span>` : ''}</span>
         <div class="toolbar">${actions}</div>
+        ${p.credit ? `<small class="muted prop-credit">Foto: <a href="${esc(p.credit.url)}" target="_blank" rel="noopener">${esc(p.credit.author)}</a> · ${esc(p.credit.license)}, Wikimedia Commons</small>` : ''}
       </div>`;
     }).join(''));
   };
@@ -214,7 +215,7 @@ export async function life() {
     run(b, async () => {
       if ('buy' in b.dataset) {
         setUser((await post('/api/life/buy', { kind, id })).account);
-        toast(`¡Ya es tuyo! ${p.icon} ${p.name}`, 'good');
+        toast(`¡Ya es tuyo! ${p.image ? '' : `${p.icon} `}${p.name}`, 'good');
       } else if ('sell' in b.dataset) {
         const res = await post('/api/life/sell', { kind, id });
         setUser(res.account);

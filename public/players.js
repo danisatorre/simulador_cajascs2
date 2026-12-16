@@ -80,7 +80,7 @@ export async function profile(id) {
         <h2>${mine ? 'Mi vida' : 'Su vida'} <span class="pill life-rank">${esc(data.life.title)}</span></h2>
         <p class="muted">Patrimonio: <b>${euro(data.life.worth)}</b></p>
         <p class="muted">Vive en: ${data.life.house.icon} ${esc(data.life.house.name)} · Se mueve en: ${data.life.car.icon} ${esc(data.life.car.name)}</p>
-        <p class="muted">${data.life.watches ? `Relojes: ${count(data.life.watches)}${data.life.watch ? ` · lleva ${data.life.watch.icon} ${esc(data.life.watch.name)}` : ''}` : 'Sin relojes de lujo… todavía.'}</p>
+        <p class="muted">${data.life.watches ? `Relojes: ${count(data.life.watches)}${data.life.watch ? ` · lleva ${data.life.watch.image ? `<img class="inline-watch" src="${esc(data.life.watch.image)}" alt="">` : data.life.watch.icon} ${esc(data.life.watch.name)}` : ''}` : 'Sin relojes de lujo… todavía.'}</p>
         ${mine ? '<a class="btn ghost small" href="#/life">Ir a Mi vida</a>' : ''}
       </div>
     </section>
