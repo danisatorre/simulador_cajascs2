@@ -1035,3 +1035,9 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 .life-watch:has(img) { padding: 3px; }
 .life-scene.small .life-watch img { width: 26px; height: 26px; }
 .inline-watch { width: 22px; height: 22px; object-fit: cover; background: #fff; border-radius: 50%; vertical-align: middle; }
+
+/* Fotos de los coches */
+.prop-photo.car { aspect-ratio: 16 / 10; background: var(--surface-2); }
+.life-car.photo { transform: none; right: 3%; bottom: 3%; width: 42%; }
+.life-car.photo img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 2px solid rgba(255, 255, 255, .85); }
+.inline-car { width: 40px; height: 25px; object-fit: cover; border-radius: 4px; vertical-align: middle; }

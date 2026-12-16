@@ -25,7 +25,7 @@ export function lifeScene(look, { house, car, watch } = {}, cls = '') {
   return `<div class="life-scene ${cls}">
     ${house ? `<span class="life-house" title="${esc(house.name)}">${house.icon}</span>` : ''}
     ${characterSVG(look)}
-    ${car ? `<span class="life-car" title="${esc(car.name)}">${car.icon}</span>` : ''}
+    ${car ? `<span class="life-car ${car.image ? 'photo' : ''}" title="${esc(car.name)}">${car.image ? `<img src="${esc(car.image)}" alt="">` : car.icon}</span>` : ''}
     ${watch ? `<span class="life-watch" title="${esc(watch.name)}">${watch.image ? `<img src="${esc(watch.image)}" alt="">` : watch.icon}</span>` : ''}
   </div>`;
 }
@@ -192,7 +192,7 @@ export async function life() {
            ${p.base ? '' : `<button class="btn ghost small" data-sell>Vender · ${euro(p.price * resale)}</button>`}`
         : `<button class="btn primary small" data-buy ${missing > 0.001 ? 'disabled' : ''}>${missing > 0.001 ? `Te faltan ${euro(missing)}` : `Comprar · ${euro(p.price)}`}</button>`;
       return `<div class="prop ${p.owned ? 'owned' : ''} ${p.used ? 'used' : ''}" data-id="${p.id}">
-        ${p.image ? `<img class="prop-photo" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : `<i aria-hidden="true">${p.icon}</i>`}
+        ${p.image ? `<img class="prop-photo ${kind}" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : `<i aria-hidden="true">${p.icon}</i>`}
         <b>${esc(p.name)}</b>
         <span class="muted">${p.base ? 'Lo que tienes de serie' : euro(p.price)}${p.bonus ? ` · <span class="good">+${p.bonus} % de sueldo</span>` : ''}</span>
         <div class="toolbar">${actions}</div>

@@ -50,12 +50,15 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Ganar saldo** (`#/earn`): racha de días (al séptimo, una caja), tres misiones al día y tres a la semana, y trabajos por turnos
   de 1, 4 u 8 horas reales con siete puestos, de repartidor a dueño de un equipo de esports. Como mucho se trabajan 8 horas al día
   (si se deja un turno el mismo día, esas horas se recuperan). El menú avisa de cuántas cosas hay para cobrar.
-- **Enviar saldo**: desde el perfil de otro jugador se le puede mandar saldo con un mensaje opcional. Le llega un aviso (y un
-  correo si no está en la web) y en el perfil propio sale lo enviado y recibido últimamente.
+- **Enviar saldo**: desde el perfil de otro jugador se le puede mandar saldo con un mensaje opcional. Le llega un aviso en la web y,
+  si no la tiene abierta, un correo al momento con quién se lo ha mandado, cuánto y el mensaje (`transferReceived` en `lib/mail.js`;
+  se considera que está si su navegador ha preguntado por avisos en los últimos 2 minutos). Hace falta tener el correo confirmado y
+  se puede desactivar en Mi cuenta. En el perfil propio sale lo enviado y recibido últimamente.
 - **Mi vida** (`#/life`): cada jugador tiene un personaje que quiere forrarse con lo que le apasiona, CS2 y las skins. Se personaliza
   (piel, pelo, ropa y un complemento) y sale en su perfil público con su casa, su coche, su reloj, su patrimonio y un título según
   lo rico que es. Desde ahí se invierte en tres criptomonedas (Bitmoneda, Éter y SkinCoin, de menos a más volátil) y se compran
-  casas, vehículos y relojes de verdad, con su foto (Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. La casa, el vehículo y el reloj
+  casas, coches y relojes de verdad, con su foto (coches de SEAT, Volkswagen, BMW, Tesla, Audi, Mercedes-Benz, Porsche, Lamborghini,
+  Ferrari y Bugatti; relojes de Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. La casa, el vehículo y el reloj
   que se usan suben el sueldo de los trabajos, hasta un 38 % en total.
 - **Álbumes** (`#/albums`): un premio único por tener a la vez todas las skins de una colección del juego.
 - **Quiz** (`#/quiz`): adivinar una skin por un trozo de su imagen, o su desgaste mirándola en 3D.
@@ -251,9 +254,9 @@ cada uno su apuesta. Por eso la web debe correr en **un solo proceso**: con pm2,
 Misiones, logros, jefe, skin buscada, salón de la fama y clanes no tocan los juegos: escuchan lo que estos anuncian (`lib/events.js`). Un
 juego nuevo solo tiene que llamar a `emit`.
 
-## Fotos de los relojes
+## Fotos de los coches y los relojes
 
-Están en `public/watches/` y son de [Wikimedia Commons](https://commons.wikimedia.org), con licencia libre. En la web se enseña
+Están en `public/cars/` y `public/watches/` y son de [Wikimedia Commons](https://commons.wikimedia.org), con licencia libre. En la web se enseña
 debajo de cada una su autor y su licencia, con un enlace al archivo original (`photo` en `PROPERTIES` de `lib/life.js`).
 
 | Reloj | Autor | Licencia |
@@ -267,6 +270,19 @@ debajo de cada una su autor y su licencia, con un enlace al archivo original (`p
 | Audemars Piguet Royal Oak | OpaleHorse | CC BY-SA 4.0 |
 | Patek Philippe Nautilus | Patek Philippe SA | CC BY-SA 4.0 |
 | Richard Mille RM 030 | Y.Leclercq | CC BY-SA 4.0 |
+
+| Coche | Autor | Licencia |
+| --- | --- | --- |
+| SEAT Ibiza | Alexander Migl | CC BY-SA 4.0 |
+| Volkswagen Golf | Vauxford | CC BY-SA 4.0 |
+| BMW X5 | Vauxford | CC BY-SA 4.0 |
+| Tesla Model S | Peteratkins | CC BY-SA 4.0 |
+| Audi RS 6 Avant | Mr.choppers | CC BY-SA 3.0 |
+| Mercedes-Benz Clase G | Julian Herzog | CC BY 4.0 |
+| Porsche 911 GT3 | Alexander Migl | CC BY-SA 4.0 |
+| Lamborghini Huracán | MrWalkr | CC BY-SA 4.0 |
+| Ferrari SF90 Stradale | Alexandre Prevot | CC BY-SA 2.0 |
+| Bugatti Chiron | Calreyn88 | CC BY-SA 4.0 |
 
 ## MongoDB
 
