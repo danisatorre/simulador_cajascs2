@@ -1041,3 +1041,36 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 .life-car.photo { transform: none; right: 3%; bottom: 3%; width: 42%; }
 .life-car.photo img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 8px; border: 2px solid rgba(255, 255, 255, .85); }
 .inline-car { width: 40px; height: 25px; object-fit: cover; border-radius: 4px; vertical-align: middle; }
+
+/* Ficha de un coche o un reloj */
+.prop.openable { cursor: pointer; transition: border-color .15s, transform .15s; }
+.prop.openable:hover { border-color: #3a404c; transform: translateY(-2px); }
+.prop-detail { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; }
+.prop-detail-backdrop { position: absolute; inset: 0; background: rgba(6, 7, 9, .75); backdrop-filter: blur(5px); animation: fade .2s both; }
+.prop-detail-box { position: relative; z-index: 1; width: min(820px, 100%); max-height: calc(100vh - 40px); overflow: auto; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); animation: detail-in .22s var(--ease-out) both; }
+@keyframes detail-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+.prop-detail-photo { display: block; width: 100%; max-width: 100%; height: 100%; min-height: 300px; object-fit: cover; background: #fff; border-radius: 16px 0 0 16px; }
+.prop-detail-photo.watch { object-fit: contain; }
+.prop-detail-icon { display: grid; place-items: center; min-height: 300px; font-size: 120px; background: var(--surface-2); border-radius: 16px 0 0 16px; }
+.prop-detail-info { display: flex; flex-direction: column; gap: 12px; padding: 24px; min-width: 0; }
+.prop-detail-info h2 { margin: 0; padding-right: 30px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.prop-specs { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px; }
+.prop-specs dt { color: var(--muted); }
+.prop-specs dd { margin: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere; }
+.prop-detail-info .toolbar { gap: 6px; flex-wrap: wrap; margin-top: auto; }
+.prop-detail-x { position: absolute; top: 10px; right: 10px; z-index: 1; width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(0, 0, 0, .55); color: #fff; font-size: 15px; }
+.prop-detail-x:hover { background: rgba(0, 0, 0, .8); }
+@media (max-width: 720px) {
+  .prop-detail-box { grid-template-columns: minmax(0, 1fr); }
+  .prop-detail-photo, .prop-detail-icon { min-height: 0; height: auto; aspect-ratio: 16 / 10; border-radius: 16px 16px 0 0; }
+  .prop-detail-photo.watch { aspect-ratio: 1; }
+}
+
+/* Granja: niveles 6 a 10 con dos columnas de máquinas, y moneda que se mina */
+.farm-rack.double { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 12px; align-content: end; gap: 4px 6px; }
+.farm-coin { margin-bottom: 24px; }
+.farm-coin h2 { margin-top: 0; }
+.farm-coin .chips { margin-top: 10px; }
+.farm-coin .chip:disabled { opacity: .45; cursor: not-allowed; }

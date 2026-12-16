@@ -1,6 +1,6 @@
 // Mi vida: tu personaje quiere forrarse con lo que le apasiona, CS2 y las skins. Trabaja (8 horas al
 // día como mucho), invierte en criptomonedas, apuesta en las cajas y se compra casa, coche y relojes.
-import { $, app, esc, euro, num, api, load, post, user, setUser, goLogin, onUser, every, toast, run, clock } from './core.js';
+import { $, app, esc, euro, num, api, post, user, setUser, goLogin, onUser, onLeave, every, toast, run, clock } from './core.js';
 import { characterSVG } from './character.js';
 
 const KINDS = [['house', 'Casas', 'casa'], ['car', 'Vehículos', 'vehículo'], ['watch', 'Relojes', 'reloj']];
@@ -186,12 +186,8 @@ export async function life() {
     const noun = KINDS.find(([k]) => k === kind)[2];
     $('#props-info').textContent = `Se usa ${kind === 'watch' ? 'un reloj' : `un${noun === 'casa' ? 'a' : ''} ${noun}`} a la vez: lo que usas te sube el sueldo. Puedes tener varios y cambiar cuando quieras. Al vender recuperas el ${Math.round(resale * 100)} %.`;
     put('#props', properties[kind].map((p) => {
-      const missing = p.price - user.balance;
-      const actions = p.owned
-        ? `${p.used ? `<span class="pill ready">En uso</span>${kind === 'watch' ? ' <button class="btn ghost small" data-unuse>Quitar</button>' : ''}` : '<button class="btn primary small" data-use>Usar</button>'}
-           ${p.base ? '' : `<button class="btn ghost small" data-sell>Vender · ${euro(p.price * resale)}</button>`}`
-        : `<button class="btn primary small" data-buy ${missing > 0.001 ? 'disabled' : ''}>${missing > 0.001 ? `Te faltan ${euro(missing)}` : `Comprar · ${euro(p.price)}`}</button>`;
-      return `<div class="prop ${p.owned ? 'owned' : ''} ${p.used ? 'used' : ''}" data-id="${p.id}">
+      const actions = actionsOf(p, kind);
+      return `<div class="prop ${p.owned ? 'owned' : ''} ${p.used ? 'used' : ''} ${kind === 'house' ? '' : 'openable'}" data-id="${p.id}" ${kind === 'house' ? '' : `title="Ver detalles de ${esc(p.name)}"`}>
         ${p.image ? `<img class="prop-photo ${kind}" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : `<i aria-hidden="true">${p.icon}</i>`}
         <b>${esc(p.name)}</b>
         <span class="muted">${p.base ? 'Lo que tienes de serie' : euro(p.price)}${p.bonus ? ` · <span class="good">+${p.bonus} % de sueldo</span>` : ''}</span>
@@ -206,9 +202,71 @@ export async function life() {
     document.querySelectorAll('#prop-tabs .chip').forEach((c) => c.classList.toggle('active', c === b));
     drawProps();
   });
+  // Botones de comprar, usar y vender de una propiedad (en su tarjeta y en su ficha)
+  function actionsOf(p, k) {
+    const missing = p.price - user.balance;
+    return p.owned
+      ? `${p.used ? `<span class="pill ready">En uso</span>${k === 'watch' ? ' <button class="btn ghost small" data-unuse>Quitar</button>' : ''}` : '<button class="btn primary small" data-use>Usar</button>'}
+         ${p.base ? '' : `<button class="btn ghost small" data-sell>Vender · ${euro(p.price * user.life.resale)}</button>`}`
+      : `<button class="btn primary small" data-buy ${missing > 0.001 ? 'disabled' : ''}>${missing > 0.001 ? `Te faltan ${euro(missing)}` : `Comprar · ${euro(p.price)}`}</button>`;
+  }
+
+  /* ---------- Ficha de un coche o un reloj, en una ventana flotante ---------- */
+  const detail = document.createElement('div');
+  detail.className = 'prop-detail';
+  detail.hidden = true;
+  detail.setAttribute('role', 'dialog');
+  detail.setAttribute('aria-modal', 'true');
+  document.body.append(detail);
+  let open = null; // { kind, id }
+  const drawDetail = () => {
+    if (!open || !user) return;
+    const p = user.life.properties[open.kind].find((x) => x.id === open.id);
+    detail.innerHTML = `
+      <div class="prop-detail-backdrop" data-close></div>
+      <div class="prop-detail-box" data-id="${p.id}" data-kind="${open.kind}">
+        <button class="prop-detail-x" data-close aria-label="Cerrar">✕</button>
+        ${p.image ? `<img class="prop-detail-photo ${open.kind}" src="${esc(p.image)}" alt="${esc(p.name)}">` : `<div class="prop-detail-icon" aria-hidden="true">${p.icon}</div>`}
+        <div class="prop-detail-info">
+          <h2>${esc(p.name)} ${p.used ? '<span class="pill ready">En uso</span>' : p.owned ? '<span class="pill">Es tuyo</span>' : ''}</h2>
+          ${p.about ? `<p class="muted">${esc(p.about)}</p>` : ''}
+          <dl class="prop-specs">
+            <dt>Precio</dt><dd>${p.base ? 'Gratis, de serie' : euro(p.price)}</dd>
+            <dt>Sube el sueldo</dt><dd>${p.bonus ? `<span class="good">+${p.bonus} %</span>` : 'Nada'}</dd>
+            ${p.owned && !p.base ? `<dt>Si lo vendes</dt><dd>${euro(p.price * user.life.resale)}</dd>` : ''}
+            ${(p.specs || []).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
+          </dl>
+          <div class="toolbar">${actionsOf(p, open.kind)}</div>
+          ${p.credit ? `<small class="muted prop-credit">Foto: <a href="${esc(p.credit.url)}" target="_blank" rel="noopener">${esc(p.credit.author)}</a> · ${esc(p.credit.license)}, Wikimedia Commons</small>` : ''}
+        </div>
+      </div>`;
+  };
+  const closeDetail = () => { open = null; detail.hidden = true; detail.innerHTML = ''; };
+  const openDetail = (k, id) => {
+    open = { kind: k, id };
+    drawDetail();
+    detail.hidden = false;
+    detail.querySelector('.prop-detail-x').focus({ preventScroll: true });
+  };
+  const onKey = (e) => { if (e.key === 'Escape' && open) closeDetail(); };
+  document.addEventListener('keydown', onKey);
+  onLeave(() => { document.removeEventListener('keydown', onKey); detail.remove(); });
+  detail.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) { closeDetail(); return; }
+    const b = e.target.closest('button');
+    if (b) act(b, open.kind, open.id);
+  });
+
   $('#props').addEventListener('click', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    const { id } = b.closest('[data-id]').dataset;
+    const card = e.target.closest('[data-id]'); if (!card) return;
+    const b = e.target.closest('button');
+    if (!b) {
+      if (kind !== 'house' && !e.target.closest('a')) openDetail(kind, card.dataset.id);
+      return;
+    }
+    act(b, kind, card.dataset.id);
+  });
+  function act(b, kind, id) { // eslint-disable-line no-shadow
     const p = user.life.properties[kind].find((x) => x.id === id);
     if ('buy' in b.dataset && !confirm(`¿Comprar ${p.name} por ${euro(p.price)}?`)) return;
     if ('sell' in b.dataset && !confirm(`¿Vender ${p.name} por ${euro(p.price * user.life.resale)}?`)) return;
@@ -224,13 +282,14 @@ export async function life() {
         setUser((await post('/api/life/use', { kind, id: 'unuse' in b.dataset ? null : id })).account);
       }
     });
-  });
+  }
 
   const draw = () => {
     if (!user || !$('#props')) return;
     drawHero();
     drawCoins();
     drawProps();
+    drawDetail();
   };
   onUser(draw);
   await loadMarket();

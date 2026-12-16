@@ -46,7 +46,9 @@ npm start                 # http://localhost:4000 (PORT en .env)
   inventario y valen de 20 a 500 veces más. Salen con la probabilidad real de su patrón.
 - **Ver en 3D y en CS2**: el botón «Ver» de cada tarjeta (o la tarjeta entera, donde no sirve para elegirla) abre el modelo 3D
   con su float y su patrón, y desde ahí se puede abrir esa misma skin en el juego.
-- **Granja de criptos** (`#/farm`): se paga una vez y produce saldo hasta llenarse, a las 24 horas. Tiene cinco niveles.
+- **Granja de criptos** (`#/farm`): se paga una vez y produce saldo hasta llenarse, a las 24 horas. Tiene diez niveles.
+  Desde el 7 se puede elegir minar una de las criptomonedas de Mi vida en vez de euros: al recoger, lo producido se convierte en
+  esa moneda al precio del momento con un extra (5 % Bitmoneda, 10 % Éter, 20 % SkinCoin) y va a la cartera de Mi vida.
 - **Ganar saldo** (`#/earn`): racha de días (al séptimo, una caja), tres misiones al día y tres a la semana, y trabajos por turnos
   de 1, 4 u 8 horas reales con siete puestos, de repartidor a dueño de un equipo de esports. Como mucho se trabajan 8 horas al día
   (si se deja un turno el mismo día, esas horas se recuperan). El menú avisa de cuántas cosas hay para cobrar.
@@ -57,8 +59,9 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Mi vida** (`#/life`): cada jugador tiene un personaje que quiere forrarse con lo que le apasiona, CS2 y las skins. Se personaliza
   (piel, pelo, ropa y un complemento) y sale en su perfil público con su casa, su coche, su reloj, su patrimonio y un título según
   lo rico que es. Desde ahí se invierte en tres criptomonedas (Bitmoneda, Éter y SkinCoin, de menos a más volátil) y se compran
-  casas, coches y relojes de verdad, con su foto (coches de SEAT, Volkswagen, BMW, Tesla, Audi, Mercedes-Benz, Porsche, Lamborghini,
-  Ferrari y Bugatti; relojes de Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. La casa, el vehículo y el reloj
+  casas, coches y relojes de verdad, con su foto (24 vehículos: coches de calle como el Dacia Sandero, el Fiat 500, el Toyota Corolla o
+  el SEAT León, y de lujo como el Porsche 911 GT3, el Ferrari SF90 o el Bugatti Chiron; relojes de Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. Al pulsar un coche o un reloj se abre su ficha en una ventana flotante, con la foto en grande,
+  una descripción y sus datos (motor, potencia, referencia…), y desde ahí también se compra, se usa o se vende. La casa, el vehículo y el reloj
   que se usan suben el sueldo de los trabajos, hasta un 38 % en total.
 - **Álbumes** (`#/albums`): un premio único por tener a la vez todas las skins de una colección del juego.
 - **Quiz** (`#/quiz`): adivinar una skin por un trozo de su imagen, o su desgaste mirándola en 3D.
@@ -200,6 +203,14 @@ que no se pueda ganar dinero repitiendo lo mismo.
   | 3 | +6000 € | 650 € |
   | 4 | +10 000 € | 1150 € |
   | 5 | +17 000 € | 2000 € |
+  | 6 | +24 000 € | 3200 € |
+  | 7 | +36 000 € | 5000 € |
+  | 8 | +50 000 € | 7500 € |
+  | 9 | +70 000 € | 11 000 € |
+  | 10 | +100 000 € | 16 000 € |
+
+  Desde el nivel 7 (`COIN_FROM`), minar una criptomoneda da un extra (`COIN_BONUS`): se cobra en una moneda cuyo precio oscila
+  alrededor de su base, así que de media gana ese extra menos el 1 % de comisión al venderla, a cambio del riesgo.
 - Cajas de regalo: `GIFTS` en `lib/levels.js`.
 - Prestigio (`PRESTIGE_BONUS` en `lib/levels.js`): cada uno suma un 10 % a la paga diaria y a los trabajos, hasta cinco. Las recompensas de
   nivel se vuelven a ganar, porque son el 3 % de lo que se juega; las cajas de regalo, no.
@@ -283,6 +294,17 @@ debajo de cada una su autor y su licencia, con un enlace al archivo original (`p
 | Lamborghini Huracán | MrWalkr | CC BY-SA 4.0 |
 | Ferrari SF90 Stradale | Alexandre Prevot | CC BY-SA 2.0 |
 | Bugatti Chiron | Calreyn88 | CC BY-SA 4.0 |
+| Dacia Sandero | Alexander-93 | CC BY-SA 4.0 |
+| Fiat 500 | Ad Meskens | CC BY-SA 3.0 |
+| Toyota Yaris | Vauxford | CC BY-SA 4.0 |
+| Renault Clio | M 93 | CC BY-SA 3.0 DE |
+| Peugeot 208 | M 93 | CC BY-SA 3.0 DE |
+| Ford Focus | Vauxford | CC BY-SA 4.0 |
+| SEAT León | Vauxford | CC BY-SA 4.0 |
+| Toyota Corolla | Alexander Migl | CC BY-SA 4.0 |
+| Kia Sportage | LuvsMG481 | CC BY-SA 4.0 |
+| Hyundai Tucson | M 93 | CC BY-SA 3.0 DE |
+| Mazda MX-5 | Negawa Ohashi | CC BY-SA 4.0 |
 
 ## MongoDB
 
@@ -361,6 +383,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/earn/job`, `/api/earn/job/collect`, `/api/earn/job/quit` | Empieza un turno, lo cobra o lo deja. Body de job: `{ hours: 1, 4 u 8 }` |
 | POST 🔒 | `/api/earn/farm/collect` | Recoge lo que ha producido la granja |
 | POST 🔒 | `/api/earn/farm/upgrade` | Compra la granja o la mejora. Body: `{ level }` (el siguiente al que se tiene) |
+| POST 🔒 | `/api/earn/farm/coin` | Elige qué mina la granja desde el nivel 7. Body: `{ coin }` (`btm`, `etr`, `skc` o `null` para euros) |
 | GET 🔒 | `/api/transfer` | Últimos envíos de saldo hechos y recibidos, y cuánto se puede enviar aún hoy |
 | POST 🔒 | `/api/transfer` | Envía saldo. Body: `{ to: id del jugador, amount: euros, message }` |
 | GET | `/api/life/market` | Precio de las criptomonedas, su cambio en 24 horas y la gráfica (cada 15 minutos) |

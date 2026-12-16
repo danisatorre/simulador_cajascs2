@@ -35,9 +35,35 @@ export function farm() {
         <button class="btn primary" id="farm-upgrade"></button>
       </section>
     </div>
+    <section class="panel farm-coin" id="farm-coin">
+      <h2>¿Qué minas?</h2>
+      <p class="muted" id="farm-coin-info"></p>
+      <div class="chips" id="farm-coins"></div>
+    </section>
     <h2>Niveles de la granja</h2>
     <div class="farm-levels" id="farm-levels"></div>
     <p class="muted">Cada nivel se amortiza en 20 días recogiendo a diario. La granja no da experiencia y no se puede vender.</p>`;
+
+  const coinOf = (id) => user.farm.coins.find((c) => c.id === id);
+  const drawCoin = () => {
+    const { level, coin, coins, coinFrom } = user.farm;
+    const unlocked = level >= coinFrom;
+    const now = coinOf(coin);
+    $('#farm-coin-info').innerHTML = unlocked
+      ? `Ahora minas <b>${now ? `${now.icon} ${esc(now.name)}` : 'euros'}</b>. Con una criptomoneda, al recoger lo producido se convierte en ella al precio del momento y con un extra, y va a tu cartera de <a href="#/life">Mi vida</a>, donde puedes venderla cuando quieras. Su precio sube y baja.`
+      : `Desde el nivel ${coinFrom} podrás elegir minar una de las criptomonedas de <a href="#/life">Mi vida</a> en vez de euros, con un extra de hasta el 20 %.`;
+    const html = [{ id: null, name: 'Euros', icon: '€', bonus: 0 }, ...coins].map((c) => `
+      <button class="chip ${(c.id ?? null) === (coin ?? null) ? 'active' : ''}" data-coin="${c.id ?? ''}" ${unlocked ? '' : 'disabled'}>${c.icon} ${esc(c.name)}${c.bonus ? ` · +${Math.round(c.bonus * 100)} %` : ''}</button>`).join('');
+    if ($('#farm-coins').dataset.html !== html) { $('#farm-coins').dataset.html = html; $('#farm-coins').innerHTML = html; }
+  };
+  $('#farm-coins').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-coin]'); if (!b || b.classList.contains('active')) return;
+    const coin = b.dataset.coin || null;
+    act(b, async () => {
+      setUser((await post('/api/earn/farm/coin', { coin })).account);
+      toast(coin ? `Ahora minas ${coinOf(coin).name}` : 'Ahora minas euros', 'good');
+    });
+  });
 
   let busy = false;
   const draw = () => {
@@ -48,9 +74,13 @@ export function farm() {
     const next = levels[level];
     const { mined, left, filled } = progress(state);
     $('#farm-mine').hidden = !level;
+    $('#farm-coin').hidden = !level;
+    if (level) drawCoin();
     if (own) {
+      const mining = coinOf(state.coin);
       $('#farm-name').textContent = own.name;
-      $('#farm-mined').textContent = euro(mined);
+      $('#farm-mined').textContent = euro(mining ? mined * (1 + mining.bonus) : mined);
+      if (mining) $('#farm-mined').insertAdjacentHTML('beforeend', ` <small class="muted">en ${mining.icon} ${esc(mining.symbol)}</small>`);
       $('#farm-bar i').style.width = `${filled * 100}%`;
       $('#farm-info').textContent = left ? `De ${euro(own.daily)} al día. Se llena en ${clock(left)}.` : 'Está llena y parada. Recoge para que siga produciendo.';
       $('#farm-collect').disabled = busy || !mined;
@@ -68,7 +98,7 @@ export function farm() {
     }
     $('#farm-levels').innerHTML = levels.map((l, i) => `
       <div class="farm-level ${i < level ? 'on' : ''} ${i === level - 1 && left ? 'mining' : ''}">
-        <div class="farm-rack" aria-hidden="true">${'<i></i>'.repeat(i + 1)}</div>
+        <div class="farm-rack ${i >= 5 ? 'double' : ''}" aria-hidden="true">${'<i></i>'.repeat(i + 1)}</div>
         <b>${i + 1}. ${esc(l.name)}</b>
         <span>${euro(l.daily)} al día</span>
         <small class="muted">${i < level ? (i === level - 1 ? 'Tu granja' : 'Superado') : `${i ? '+' : ''}${euro(l.cost)}`}</small>
@@ -81,9 +111,10 @@ export function farm() {
     if ($('#farm-levels')) draw(); // run vuelve a activar el botón
   };
   $('#farm-collect').addEventListener('click', (e) => act(e.currentTarget, async () => {
-    const { amount, account } = await post('/api/earn/farm/collect');
+    const { amount, coin, units, value, account } = await post('/api/earn/farm/collect');
+    const mined = coin && coinOf(coin);
     setUser(account);
-    toast(`Has recogido ${euro(amount)}`, 'good');
+    toast(mined ? `Has minado ${units.toLocaleString('es-ES', { maximumFractionDigits: units < 1 ? 6 : 2 })} ${mined.symbol} (ahora valen ${euro(value)})` : `Has recogido ${euro(amount)}`, 'good');
   }));
   $('#farm-upgrade').addEventListener('click', (e) => {
     const { level, levels } = user.farm;
