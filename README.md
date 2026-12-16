@@ -20,8 +20,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - 44 cajas, 47 colecciones de armas y 242 cápsulas de pegatinas. Probabilidades oficiales de Valve en las cajas
   (79,92 % / 15,98 % / 3,2 % / 0,64 % / 0,26 %) y 10 % de StatTrak™. En colecciones y cápsulas cada grado es 5 veces más
   raro que el anterior. Float real dentro del rango de cada skin. Todos los sorteos se hacen en el servidor (`crypto`).
-- Cuentas con foto de perfil opcional, y vista para cambiar el nombre, la foto y la contraseña. El correo es único; el
-  nombre se puede repetir, y entonces hay que entrar con el correo.
+- Cuentas con foto de perfil opcional, y vista para cambiar el nombre, la foto y la contraseña. El correo y el
+  nombre de usuario son únicos (el nombre, sin distinguir mayúsculas): no se puede registrar ni cambiar a uno que ya esté en uso.
 - Cuentas de usuario con saldo ficticio, inventario (máximo 1500 objetos) y estadísticas en MongoDB.
 - Venta de skins a su precio actual de mercado.
 - **Niveles**: jugar da experiencia y cada nivel da saldo, hasta el 150. El nivel no baja aunque se pierda todo; solo con
@@ -52,7 +52,8 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Ganar saldo** (`#/earn`): racha de días (al séptimo, una caja), tres misiones al día y tres a la semana, y trabajos por turnos
   de 1, 4 u 8 horas reales con siete puestos, de repartidor a dueño de un equipo de esports. Como mucho se trabajan 8 horas al día
   (si se deja un turno el mismo día, esas horas se recuperan). El menú avisa de cuántas cosas hay para cobrar.
-- **Enviar saldo**: desde el perfil de otro jugador se le puede mandar saldo con un mensaje opcional. Le llega un aviso en la web y,
+- **Enviar saldo**: desde el perfil de otro jugador se le puede mandar saldo con un mensaje opcional. También desde el perfil
+  propio, con un buscador que va sugiriendo jugadores según se escribe su nombre. Le llega un aviso en la web y,
   si no la tiene abierta, un correo al momento con quién se lo ha mandado, cuánto y el mensaje (`transferReceived` en `lib/mail.js`;
   se considera que está si su navegador ha preguntado por avisos en los últimos 2 minutos). Hace falta tener el correo confirmado y
   se puede desactivar en Mi cuenta. En el perfil propio sale lo enviado y recibido últimamente.
@@ -398,6 +399,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/life/buy`, `/api/life/sell`, `/api/life/use` | Compra, vende o usa una propiedad. Body: `{ kind: house, car o watch, id }` (en use, `id: null` quita el reloj) |
 | POST 🔒 | `/api/life/coin/buy`, `/api/life/coin/sell` | Compra o vende una criptomoneda. Body: `{ coin, amount }` en euros, o `{ coin, all: true }` para venderla toda |
 | GET | `/api/players` | Los 50 jugadores con más skins |
+| GET 🔒 | `/api/players/search` | Jugadores cuyo nombre contiene lo escrito, primero los que empiezan así (8 como mucho). Query: `q` |
 | GET | `/api/players/:id` | Perfil público: nivel, prestigio, clan, logros, tamaño del inventario y colección |
 | POST 🔒 | `/api/collection/add`, `/api/collection/remove` | Body: `{ uids }` y `{ uid }` |
 | POST 🔒 | `/api/stats/reset` | Pone a cero las estadísticas (cajas abiertas y gastado) |

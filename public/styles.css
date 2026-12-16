@@ -1082,3 +1082,15 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 .life-ai-note:empty { display: none; }
 .life-portrait { background: var(--surface-2); }
 .life-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; animation: fade .4s both; }
+
+/* Buscador de jugadores para enviar saldo desde el perfil propio */
+.player-search { position: relative; flex: 1 1 220px; min-width: 180px; }
+.player-search .input { width: 100%; }
+.player-results { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; max-height: 320px; overflow: auto; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, .5); }
+.player-result { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.player-result:hover, .player-result.active { background: var(--surface-2); }
+.player-result small { margin-left: auto; }
+.player-result .avatar { width: 28px; height: 28px; }
+.player-none { padding: 8px 10px; }
+.transfer h2 + .transfer-list, #transfers h2:not(:first-child) { margin-top: 18px; }

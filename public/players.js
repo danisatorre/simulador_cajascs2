@@ -73,7 +73,21 @@ export async function profile(id) {
       </form>
       <p class="muted" id="transfer-info"></p>
     </section>` : ''}
-    ${mine ? '<section class="panel transfer" id="transfers" hidden><h2>Envíos de saldo</h2><p class="muted" id="transfer-info"></p><div class="transfer-list" id="transfer-list"></div></section>' : ''}
+    ${mine ? `<section class="panel transfer" id="transfers" hidden>
+      <h2>Enviar saldo</h2>
+      <form class="transfer-form" id="transfer">
+        <div class="player-search">
+          <input class="input" name="to" placeholder="Busca un jugador por su nombre" aria-label="Jugador" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="player-results" required>
+          <div class="player-results" id="player-results" role="listbox" hidden></div>
+        </div>
+        <input class="input" name="amount" type="number" min="1" step="0.01" placeholder="€" aria-label="Euros" required>
+        <input class="input" name="message" maxlength="100" placeholder="Mensaje (opcional)" aria-label="Mensaje">
+        <button class="btn primary">Enviar</button>
+      </form>
+      <p class="muted" id="transfer-info"></p>
+      <h2>Últimos envíos</h2>
+      <div class="transfer-list" id="transfer-list"></div>
+    </section>` : ''}
     <section class="panel life-profile">
       ${data.life.portrait ? `<div class="life-scene small life-portrait"><img src="${esc(data.life.portrait)}" alt="Retrato de ${esc(data.username)} hecho por la IA"></div>` : lifeScene(data.life.look, data.life, 'small')}
       <div>
@@ -127,20 +141,79 @@ export async function profile(id) {
         <b class="${h.sent ? 'bad' : 'good'}">${h.sent ? '−' : '+'}${euro(h.amount)}</b>
         <span>${h.sent ? 'A' : 'De'} <a href="${link(h.id)}">${esc(h.username)}</a>${h.message ? ` · «${esc(h.message)}»` : ''}</span>
         <small class="muted">${new Date(h.at).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}</small>
-      </div>`).join('') || '<p class="muted">Aún no has enviado ni recibido saldo. Para enviar, entra en el perfil de otro jugador.</p>';
+      </div>`).join('') || '<p class="muted">Aún no has enviado ni recibido saldo.</p>';
   };
+  // En el perfil propio se elige a quién: buscador con sugerencias mientras se escribe
+  let target = mine ? null : { id: data.id, username: data.username };
+  let found = [];
+  let active = -1;
+  const search = $('#transfer [name=to]');
+  const results = $('#player-results');
+  const showResults = (open) => { results.hidden = !open; search?.setAttribute('aria-expanded', String(open)); };
+  const drawResults = () => {
+    results.innerHTML = found.length ? found.map((p, i) => `
+      <button type="button" class="player-result ${i === active ? 'active' : ''}" role="option" aria-selected="${i === active}" data-i="${i}">
+        ${avatar(p)}<b>${esc(p.username)}</b><small class="muted">${stars(p.prestige)}Nv. ${count(p.level)}</small>
+      </button>`).join('') : '<p class="muted player-none">Ningún jugador coincide.</p>';
+    showResults(true);
+  };
+  const choose = (p) => {
+    target = p;
+    search.value = p.username;
+    showResults(false);
+    $('#transfer [name=amount]').focus();
+  };
+  let typing;
+  let asked = 0;
+  search?.addEventListener('input', () => {
+    target = null;
+    clearTimeout(typing);
+    const q = search.value.trim();
+    if (!q) { found = []; showResults(false); return; }
+    typing = setTimeout(async () => {
+      const id = ++asked;
+      try {
+        const rows = await api(`/api/players/search?q=${encodeURIComponent(q)}`);
+        if (id !== asked || !search.isConnected) return;
+        found = rows;
+        active = rows.length ? 0 : -1;
+        drawResults();
+      } catch { /* se vuelve a buscar al seguir escribiendo */ }
+    }, 200);
+  });
+  search?.addEventListener('keydown', (e) => {
+    if (results.hidden || !found.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length;
+      drawResults();
+    } else if (e.key === 'Enter' && active >= 0) {
+      e.preventDefault();
+      choose(found[active]);
+    } else if (e.key === 'Escape') showResults(false);
+  });
+  results?.addEventListener('mousedown', (e) => e.preventDefault()); // que no se pierda el foco antes del clic
+  results?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-i]');
+    if (b) choose(found[Number(b.dataset.i)]);
+  });
+  search?.addEventListener('blur', () => showResults(false));
   if (user) loadTransfers().catch(() => {});
   $('#transfer')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.currentTarget;
+    // Si ha escrito el nombre entero sin elegirlo de la lista, también vale
+    if (!target && search) target = found.find((p) => p.username.toLowerCase() === search.value.trim().toLowerCase()) || null;
+    if (!target) { toast('Elige a un jugador de la lista', 'bad'); search?.focus(); return; }
     const amount = Number(form.amount.value);
     if (!(amount >= 1)) { toast('Envía 1 € como mínimo', 'bad'); return; }
-    if (!confirm(`¿Enviar ${euro(amount)} a ${data.username}? No se puede deshacer.`)) return;
-    run(form.querySelector('button'), async () => {
-      const res = await post('/api/transfer', { to: data.id, amount, message: form.message.value });
+    if (!confirm(`¿Enviar ${euro(amount)} a ${target.username}? No se puede deshacer.`)) return;
+    run(form.querySelector('button[class~=primary]'), async () => {
+      const res = await post('/api/transfer', { to: target.id, amount, message: form.message.value });
       setUser(res.account);
       toast(`Has enviado ${euro(res.amount)} a ${res.to}`, 'good');
       form.reset();
+      if (mine) { target = null; found = []; }
       loadTransfers().catch(() => {});
     });
   });
