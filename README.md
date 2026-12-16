@@ -112,10 +112,13 @@ concretos que alias como `gemini-flash-latest`, que puede tardar más de un minu
   las imágenes se sirven sin poder ejecutar nada. Con `GEMINI_IMAGE_MODEL` (de pago) la dibuja ese modelo. Se guardan en
   MongoDB; las que no se usan en ninguna caja se borran al día siguiente.
 - **Retrato del personaje** (`lib/portrait.js`): en Mi vida, la IA crea una foto de una persona ficticia con la piel, el pelo
-  y su color, la ropa y su color y el complemento elegidos, delante de la casa que se usa. Usa `GEMINI_IMAGE_MODEL` o, sin él,
-  `gemini-3.1-flash-image`. Los modelos de imagen no tienen cupo en el plan gratuito de Gemini: con una clave gratuita el primer
-  intento avisa de que hay que activar la facturación en Google AI Studio y los retratos se quedan en pausa 6 horas. Como es de pago, cada jugador puede hacer 3 al día (`PORTRAITS_PER_DAY` en `lib/life.js`); si la IA
-  falla, no cuenta. Se guarda uno por jugador en MongoDB (colección `portraits`) y el nuevo sustituye al anterior.
+  y su color, la ropa y su color y el complemento elegidos, delante de la casa que se usa. Se hace
+  gratis con [Pollinations](https://pollinations.ai), sin clave: solo se le manda la descripción del aspecto, ningún dato del
+  jugador. Su plan gratuito hace una imagen cada 45 s para todo el servidor y le pone su marca de agua, así que los retratos van
+  de uno en uno; si hay cola y no da tiempo, se avisa de cuántos segundos esperar. Con `POLLINATIONS_TOKEN` (cuenta gratuita en
+  enter.pollinations.ai) no hay espera ni marca de agua. Si hay `GEMINI_IMAGE_MODEL` se prueba antes Gemini (de pago); si su
+  clave no tiene cupo, se usa Pollinations. Cada jugador puede hacer 3 al día (`PORTRAITS_PER_DAY` en `lib/life.js`); si
+  falla, no cuenta. `PORTRAITS=off` quita el botón. Se guarda uno por jugador en MongoDB (colección `portraits`) y el nuevo sustituye al anterior.
 
 ## Correos
 
