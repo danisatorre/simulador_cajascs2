@@ -45,6 +45,7 @@ export async function upgrader() {
   box.innerHTML = `
     <div class="wheel-zone" id="zone" tabindex="0" role="slider" aria-label="Posición de la zona de victoria" aria-valuemin="0" aria-valuemax="359"></div>
     <div class="wheel-arrow" id="arrow"></div>
+    <div class="wheel-fail" aria-hidden="true"></div>
     <div class="wheel-text"><b id="pct"></b><span id="pct-label"></span></div>`;
   const zone = $('#zone');
   const turnZone = () => {
@@ -143,10 +144,10 @@ export async function upgrader() {
       await spinTo($('#arrow'), 6 + res.landing, 5500);
       if (!box.isConnected) { if (user) setUser(res.account); return; }
       box.classList.add(res.win ? 'won' : 'lost');
-      $('#pct').textContent = res.win ? '¡Ganas!' : 'Pierdes';
-      $('#pct-label').textContent = percent(res.chance);
+      $('#pct').textContent = res.win ? '¡Ganas!' : 'FALLO';
+      $('#pct-label').textContent = res.win ? percent(res.chance) : `Tenías un ${percent(res.chance)}`;
       if (res.win) revealSound(res.prize.rarity); else loseSound();
-      await sleep(1100);
+      await sleep(res.win ? 1100 : 1800);
       if (!box.isConnected) return;
       setUser(res.account);
       box.classList.remove('won', 'lost');
