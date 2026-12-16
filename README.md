@@ -115,8 +115,10 @@ concretos que alias como `gemini-flash-latest`, que puede tardar más de un minu
   y su color, la ropa y su color y el complemento elegidos, delante de la casa que se usa. Se hace
   gratis con [Pollinations](https://pollinations.ai), sin clave: solo se le manda la descripción del aspecto, ningún dato del
   jugador. Su plan gratuito hace una imagen cada 45 s para todo el servidor y le pone su marca de agua, así que los retratos van
-  de uno en uno; si hay cola y no da tiempo, se avisa de cuántos segundos esperar. Con `POLLINATIONS_TOKEN` (cuenta gratuita en
-  enter.pollinations.ai) no hay espera ni marca de agua. Si hay `GEMINI_IMAGE_MODEL` se prueba antes Gemini (de pago); si su
+  de uno en uno; si hay cola y no da tiempo, se avisa de cuántos segundos esperar. Con `POLLINATIONS_API_KEY` (la clave secreta `sk_…` de
+  enter.pollinations.ai/keys) se usa su API de pago `gen.pollinations.ai` con `POLLINATIONS_MODEL` (por defecto
+  `tongyi-mai/z-image-turbo`, unos 0,004 $ por imagen): sin espera ni marca de agua. Si la clave no vale o se queda sin
+  saldo, se avisa en la consola y se vuelve al modo gratuito durante una hora. Si hay `GEMINI_IMAGE_MODEL` se prueba antes Gemini (de pago); si su
   clave no tiene cupo, se usa Pollinations. Cada jugador puede hacer 3 al día (`PORTRAITS_PER_DAY` en `lib/life.js`); si
   falla, no cuenta. `PORTRAITS=off` quita el botón. Se guarda uno por jugador en MongoDB (colección `portraits`) y el nuevo sustituye al anterior.
 
