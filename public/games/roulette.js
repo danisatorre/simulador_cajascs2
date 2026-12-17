@@ -35,7 +35,7 @@ export async function roulette() {
             <button type="button" class="chip" data-x="2">×2</button>
             <button type="button" class="chip" data-x="max">Todo</button>
           </div>
-          <p class="muted" id="balance"></p>
+          <p class="muted" id="cash-balance"></p>
         </form>
       </section>
       <section class="panel sticky">
@@ -61,7 +61,7 @@ export async function roulette() {
       b.classList.toggle('active', b.dataset.k === mode);
       b.disabled = spinning;
     });
-    $('#balance').textContent = `Tienes ${euro(user?.balance || 0)}`;
+    $('#cash-balance').textContent = `Tienes ${euro(user?.balance || 0)}`;
     if (!spinning && $('#res').textContent === '—') {
       $('#res-label').textContent = mode === 'cash' ? 'Elige cantidad y color' : 'Elige skins y color';
     }
