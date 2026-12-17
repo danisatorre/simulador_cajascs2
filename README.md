@@ -38,7 +38,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
   experiencia.
   Tiene un botón para abrir de golpe las que caben en el inventario o abrir todas las que quedan y venderlo todo.
 - **Vender al abrir**: en todas las cajas menos la inicial se eligen los grados que se venden solos al abrirlas, a su precio.
-- Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta, bote y batallas de cajas (contra
+- Minijuegos: upgrader (sin límite de skins), contratos de mejora, crash, plinko, ruleta (con skins o saldo), bote y batallas de cajas (contra
   usuarios o bots, con las cajas que se quiera).
 - **Tienda** (`#/store`): cualquier skin, agente o pegatina del catálogo a precio de mercado más un 5 %, directa al inventario.
 - **Cajas especiales**: una con los 63 agentes y otra con todas las skins souvenir.

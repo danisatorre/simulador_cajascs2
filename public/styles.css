@@ -468,6 +468,9 @@ h2 { font-size: 18px; letter-spacing: -.01em; font-weight: 600; margin-bottom: 1
 .center { text-align: center; }
 .empty a { color: var(--accent); }
 .chips.spaced { margin-bottom: 20px; }
+.roulette-mode { margin-bottom: 16px; }
+#cash-box { display: flex; flex-direction: column; gap: 14px; }
+#cash-box p { margin: 0; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; min-width: 0; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; margin-bottom: 36px; }
 .columns > section { min-width: 0; }
