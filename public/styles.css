@@ -894,6 +894,10 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 @media (min-width: 1131px) and (max-width: 1350px) {
   .battle-cols.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* En el 4 contra 4, cada equipo en su fila */
+@media (min-width: 1131px) {
+  .battle-cols.eight { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 /* 900px de contenido más el panel de la izquierda */
 @media (max-width: 1130px) {

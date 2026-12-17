@@ -29,12 +29,14 @@ const countOf = (boxes) => boxes.reduce((s, b) => s + (b.times || 1), 0);
 const cost = (n) => (n ? euro(n) : 'Gratis');
 const TOKEN_PRICE = 13; // décimas: con token cuesta ×1,3
 const TEAMS = [0, 1];
-const teamOf = (slot) => Math.floor(slot / 2);
+// Los equipos son la primera mitad de los asientos contra la segunda
+const teamSize = (b) => b.seats / 2;
+const teamOf = (b, slot) => Math.floor(slot / teamSize(b));
 const sumOf = (list) => list.reduce((s, n) => s + n, 0);
-const tags = (b) => [b.teams && '2 vs 2', b.low && 'Gana quien menos saca', b.token && 'Token dorado'].filter(Boolean)
+const tags = (b) => [b.teams && `${teamSize(b)} vs ${teamSize(b)}`, b.low && 'Gana quien menos saca', b.token && 'Token dorado'].filter(Boolean)
   .map((t) => `<span class="pill">${t}</span>`).join('');
 const names = (b) => (b.teams
-  ? TEAMS.map((t) => b.players.filter((_, i) => teamOf(b.slots[i]) === t).map(esc).join(' y ') || '…').join(' vs ')
+  ? TEAMS.map((t) => b.players.filter((_, i) => teamOf(b, b.slots[i]) === t).map(esc).join(' y ') || '…').join(' vs ')
   : b.players.map(esc).join(' · '));
 const card = (it) => itemCard(it, { cls: 'still', foot: it.token ? `<div class="token-note"><img src="${esc(TOKEN.image)}" alt="">Con token</div>` : '' });
 
@@ -53,7 +55,7 @@ export async function battles(from) {
       </section>
       <section class="panel sticky">
         <h2>Crear batalla</h2>
-        <div class="seg" id="seats">${[2, 3, 4, 5].map((n) => `<button data-n="${n}" class="${n === 2 ? 'active' : ''}">${n} jugadores</button>`).join('')}<button data-n="4" data-teams="1">2 vs 2</button></div>
+        <div class="seg" id="seats">${[2, 3, 4, 5].map((n) => `<button data-n="${n}" class="${n === 2 ? 'active' : ''}">${n} jugadores</button>`).join('')}<button data-n="4" data-teams="1">2 vs 2</button><button data-n="8" data-teams="1">4 vs 4</button></div>
         <div class="seg" id="rivals"><button data-bots="" class="active">Contra usuarios</button><button data-bots="1">Contra bots</button></div>
         <div class="seg" id="goal-mode"><button data-low="" class="active">Gana quien más saca</button><button data-low="1">Gana quien menos saca</button></div>
         <label class="toggle battle-token"><input type="checkbox" id="token"><img src="${esc(TOKEN.image)}" alt=""><span><b>Token dorado · precio ×1,3</b><small id="token-info"></small></span></label>
@@ -192,7 +194,7 @@ export async function battle(id) {
       <div class="panel invite" id="invite" hidden></div>
       ${boxesStrip(b.boxes)}
       ${b.teams ? `<div class="battle-teams">${TEAMS.map((t) => `<section class="panel" data-team-col="${t}"><b>Equipo ${t + 1}</b><span data-team-total>${euro(0)}</span></section>`).join('<i>vs</i>')}</div>` : ''}
-      <div class="battle-cols${b.seats === 5 ? ' five' : ''}" style="--n:${b.seats}">${Array.from({ length: b.seats }, (_, i) => `
+      <div class="battle-cols${b.seats === 5 ? ' five' : ''}${b.seats === 8 ? ' eight' : ''}" style="--n:${b.seats}">${Array.from({ length: b.seats }, (_, i) => `
         <section class="panel" data-col="${i}">
           <header><b>${playerAt(b, i) ? esc(playerAt(b, i)) : '<span class="muted">Esperando…</span>'}</b><span data-total>${euro(0)}</span></header>
           <div class="reels multi"><div class="reel"></div></div>
@@ -209,7 +211,7 @@ export async function battle(id) {
     while (list.children.length > SHOWN) list.lastElementChild.remove();
     $('[data-total]', col).textContent = euro(totals[i]);
   });
-  document.querySelectorAll('[data-team-total]').forEach((el, t) => { el.textContent = euro(totals[2 * t] + totals[2 * t + 1]); });
+  document.querySelectorAll('[data-team-total]').forEach((el, t) => { el.textContent = euro(sumOf(totals.filter((_, i) => teamOf(b, i) === t))); });
   };
   const markBox = (id) => document.querySelectorAll('.box-strip [data-box]').forEach((el) => $('img', el).classList.toggle('active', el.dataset.box === id));
 
@@ -261,7 +263,7 @@ export async function battle(id) {
       $('.reels', col).hidden = true;
       col.classList.add(b.winners.includes(i) ? 'winner' : 'loser');
     });
-    document.querySelectorAll('[data-team-col]').forEach((el, t) => el.classList.add(teamOf(b.winners[0]) === t ? 'winner' : 'loser'));
+    document.querySelectorAll('[data-team-col]').forEach((el, t) => el.classList.add(teamOf(b, b.winners[0]) === t ? 'winner' : 'loser'));
     const prizes = b.prizes || [sumOf(b.totals)];
     // En las de equipos, parte del premio puede ir en saldo para que sea el 50 % exacto
     const prizeText = (i) => {
@@ -270,7 +272,7 @@ export async function battle(id) {
       return [(skins || !cash) && `${euro(skins)} en skins`, cash && `${euro(cash)} en saldo`].filter(Boolean).join(' y ');
     };
     $('#status').textContent = b.teams
-      ? `Gana el equipo ${teamOf(b.winners[0]) + 1}: ${b.winners.map((w, i) => `${b.players[w]} se lleva ${prizeText(i)}`).join('; ')}`
+      ? `Gana el equipo ${teamOf(b, b.winners[0]) + 1}: ${b.winners.map((w, i) => `${b.players[w]} se lleva ${prizeText(i)}`).join('; ')}`
       : `${b.players[b.winners[0]]} gana ${euro(prizes[0])} en skins`;
     if (inTime && user && b.playerIds.includes(user.id)) {
       const mine = b.winners.findIndex((w) => b.playerIds[w] === user.id);
@@ -287,7 +289,7 @@ export async function battle(id) {
     $('#actions').innerHTML = joined
       ? `<button class="btn primary" id="link">Invitar con un enlace</button><button class="btn ghost" data-act="leave">${creator ? 'Cancelar batalla' : 'Salir'}</button>`
       : b.teams
-        ? TEAMS.filter((t) => b.slots.filter((s) => teamOf(s) === t).length < 2).map((t) => `<button class="btn primary big" data-act="join" data-team="${t}">Unirse al equipo ${t + 1} · ${cost(b.cost)}</button>`).join('')
+        ? TEAMS.filter((t) => b.slots.filter((s) => teamOf(b, s) === t).length < teamSize(b)).map((t) => `<button class="btn primary big" data-act="join" data-team="${t}">Unirse al equipo ${t + 1} · ${cost(b.cost)}</button>`).join('')
         : `<button class="btn primary big" data-act="join">Unirse · ${cost(b.cost)}</button>`;
     const showLink = () => {
       $('#invite').hidden = false;

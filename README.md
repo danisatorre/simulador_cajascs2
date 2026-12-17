@@ -73,7 +73,7 @@ npm start                 # http://localhost:4000 (PORT en .env)
 - **Salón de la fama** (`#/hall`): las 50 skins más caras que han salido en la web.
 - **Clanes** (`#/clans`): hasta 10 jugadores con bote común, misiones en grupo y guerras de 24 horas contra otros clanes. Se entra con un enlace o un código que solo ven el líder y los miembros a los que deje invitar.
 - **Logros**: 28 insignias en el perfil de cada jugador.
-- Batallas de 2 a 5 jugadores o 2 contra 2, en las que gana quien más saca o quien menos, con token dorado opcional y
+- Batallas de 2 a 5 jugadores o por equipos (2 contra 2 y 4 contra 4), en las que gana quien más saca o quien menos, con token dorado opcional y
   enlace para invitar. Quien la crea puede llenar los huecos con bots, y cualquier batalla terminada se puede recrear con un
   botón, a los precios del momento, hasta que se borra (24 horas).
 - Panel **En directo** a la izquierda de todas las vistas (en pantallas estrechas, arriba) con lo que saca cada usuario en
@@ -267,8 +267,8 @@ que no se pueda ganar dinero repitiendo lo mismo.
   las mismas reglas (`public/games/gallina-sim.mjs`) para calcular la puntuación.
 - Caja inicial: las probabilidades y el precio máximo de cada grado están en `STARTER_TIERS` (`lib/levelcases.js`). Las skins
   se eligen con los precios del momento, y el nombre y la imagen están en `data/starter-case.json`.
-- En las batallas 2 contra 2 cuenta la suma del equipo, y el premio se divide al 50 % entre los dos ganadores. Las skins que
-  no caben en la mitad de ninguno se venden a su precio y se reparten en saldo. Lo que le toque a un bot se pierde.
+- En las batallas por equipos cuenta la suma del equipo, y el premio se divide a partes iguales entre los ganadores. Las skins que
+  no caben en la parte de ninguno se venden a su precio y se reparten en saldo. Lo que le toque a un bot se pierde.
 - El premio de una batalla se entrega cuando termina de verse, para que el inventario no delate antes quién gana.
 - Token dorado de las batallas (`TOKEN_PRICE` en `lib/games/battles.js`): cuesta ×1,3. En cada caja oficial de pago con cuchillos o
   guantes sale con su misma probabilidad y da uno de ellos en esa tirada. Con él se recupera de media el 89 % de lo pagado,
