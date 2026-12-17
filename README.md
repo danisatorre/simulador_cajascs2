@@ -241,9 +241,11 @@ que no se pueda ganar dinero repitiendo lo mismo.
 
   Las skins compradas no cuentan para los álbumes: si no, bastaría con comprarlas, cobrar y venderlas.
 - Mi vida (`lib/life.js`): las propiedades no producen nada; solo suben el sueldo (`PROPERTIES`) y se venden por el 70 % (`RESALE`).
-  El precio de las criptomonedas (`COINS`) no se guarda: sale de un ruido suave a varias escalas, igual para todos, que oscila alrededor
-  de su precio base, así que de media no se gana ni se pierde; comprar y vender cuesta un 1 % (`FEE`). La semilla se cambia con
-  `CRYPTO_SEED` en `.env`. Nada de esto da experiencia.
+  El precio de las criptomonedas (`COINS`) no se guarda: se calcula con una semilla, igual para todos, e imita el mercado real.
+  Tiene ruido de minutos a meses (con ciclos alcistas y bajistas), rachas de volatilidad, monedas que se mueven juntas y desplomes
+  y subidas bruscas de tamaño con cola larga. Más o menos, Bitmoneda se mueve un 5 % al día, Éter un 8 % y SkinCoin un 14 %. A la
+  larga vuelve hacia su precio base, así que de media no se gana ni se pierde; comprar y vender cuesta un 1 % (`FEE`). La semilla
+  se cambia con `CRYPTO_SEED` en `.env`. Nada de esto da experiencia.
 - Envíos de saldo (`lib/transfer.js`): hace falta el nivel 10 (`LEVEL`, o haber hecho prestigio), como en el mercado, para que no
   sirva abrir cuentas solo para pasarle a la principal lo que se gana gratis. Como mucho 10.000 € al día por jugador (`DAILY`) y 1 €
   como mínimo. No hay comisión.
