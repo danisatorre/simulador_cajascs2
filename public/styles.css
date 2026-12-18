@@ -894,10 +894,9 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 @media (min-width: 1131px) and (max-width: 1350px) {
   .battle-cols.five { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-/* En el 4 contra 4, cada equipo en su fila */
-@media (min-width: 1131px) {
-  .battle-cols.eight { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
+/* En el 4 contra 4, el equipo 1 a la izquierda y el 2 a la derecha, cada uno en dos filas de dos */
+.battle-cols.eight { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.battle-team { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; min-width: 0; }
 
 /* 900px de contenido más el panel de la izquierda */
 @media (max-width: 1130px) {
@@ -936,6 +935,7 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 @media (max-width: 720px) {
   body:has(.sell-bar:not([hidden])) .chat { --up: 194px; }
   .battle-cols .reels { top: 112px; }
+  .battle-cols.eight { grid-template-columns: minmax(0, 1fr); }
   .battle-teams .panel { flex-direction: column; gap: 0; }
   .hilo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .hilo-ask { order: 1; grid-column: 1 / -1; }
@@ -1041,6 +1041,9 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 .life-watch img { display: block; width: 48px; height: 48px; object-fit: cover; background: #fff; border-radius: 50%; }
 .life-watch:has(img) { padding: 3px; }
 .life-scene.small .life-watch img { width: 26px; height: 26px; }
+/* El collar, debajo del reloj */
+.life-necklace { top: auto; bottom: 8%; right: auto; left: 6%; }
+.life-scene.small .life-necklace { bottom: 6%; }
 .inline-watch { width: 22px; height: 22px; object-fit: cover; background: #fff; border-radius: 50%; vertical-align: middle; }
 
 /* Fotos de los coches */
@@ -1059,6 +1062,7 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 @keyframes detail-in { from { opacity: 0; transform: translateY(12px) scale(.97); } }
 .prop-detail-photo { display: block; width: 100%; max-width: 100%; height: 100%; min-height: 300px; object-fit: cover; background: #fff; border-radius: 16px 0 0 16px; }
 .prop-detail-photo.watch { object-fit: contain; }
+.prop-detail-photo.necklace { object-fit: contain; background: #111; }
 .prop-detail-icon { display: grid; place-items: center; min-height: 300px; font-size: 120px; background: var(--surface-2); border-radius: 16px 0 0 16px; }
 .prop-detail-info { display: flex; flex-direction: column; gap: 12px; padding: 24px; min-width: 0; }
 .prop-detail-info h2 { margin: 0; padding-right: 30px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1072,7 +1076,7 @@ h1 .pill.clan-tag { font-size: 16px; padding: 4px 10px; letter-spacing: 0; }
 @media (max-width: 720px) {
   .prop-detail-box { grid-template-columns: minmax(0, 1fr); }
   .prop-detail-photo, .prop-detail-icon { min-height: 0; height: auto; aspect-ratio: 16 / 10; border-radius: 16px 16px 0 0; }
-  .prop-detail-photo.watch { aspect-ratio: 1; }
+  .prop-detail-photo.watch, .prop-detail-photo.necklace { aspect-ratio: 1; }
 }
 
 /* Granja: niveles 6 a 10 con dos columnas de máquinas, y moneda que se mina */

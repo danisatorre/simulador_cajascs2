@@ -1,9 +1,11 @@
 // Mi vida: tu personaje quiere forrarse con lo que le apasiona, CS2 y las skins. Trabaja (8 horas al
-// día como mucho), invierte en criptomonedas, apuesta en las cajas y se compra casa, coche y relojes.
+// día como mucho), invierte en criptomonedas, apuesta en las cajas y se compra casa, coche, relojes y joyas.
 import { $, app, esc, euro, num, api, post, user, setUser, goLogin, onUser, onLeave, every, toast, run, clock } from './core.js';
 import { characterSVG } from './character.js';
 
-const KINDS = [['house', 'Casas', 'casa'], ['car', 'Vehículos', 'vehículo'], ['watch', 'Relojes', 'reloj']];
+const KINDS = [['house', 'Casas', 'casa'], ['car', 'Vehículos', 'vehículo'], ['watch', 'Relojes', 'reloj'], ['necklace', '💎 Joyerías Zapatero', 'collar']];
+// Lo que no tiene uno de serie y se puede quitar
+const OPTIONAL = ['watch', 'necklace'];
 const COLORS = ['skin', 'hairColor', 'topColor'];
 const LABELS = { skin: 'Piel', hair: 'Pelo', hairColor: 'Color del pelo', top: 'Ropa', topColor: 'Color de la ropa', extra: 'Complemento' };
 const coinEuro = (n) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 });
@@ -20,13 +22,14 @@ function sparkline(values, up) {
     <polygon points="0,60 ${pts} 200,60" fill="${color}" opacity=".12"/><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-// Escena: el personaje delante de su casa, con su coche y su reloj
-export function lifeScene(look, { house, car, watch } = {}, cls = '') {
+// Escena: el personaje delante de su casa, con su coche, su reloj y su collar
+export function lifeScene(look, { house, car, watch, necklace } = {}, cls = '') {
   return `<div class="life-scene ${cls}">
     ${house ? `<span class="life-house" title="${esc(house.name)}">${house.icon}</span>` : ''}
     ${characterSVG(look)}
     ${car ? `<span class="life-car ${car.image ? 'photo' : ''}" title="${esc(car.name)}">${car.image ? `<img src="${esc(car.image)}" alt="">` : car.icon}</span>` : ''}
     ${watch ? `<span class="life-watch" title="${esc(watch.name)}">${watch.image ? `<img src="${esc(watch.image)}" alt="">` : watch.icon}</span>` : ''}
+    ${necklace ? `<span class="life-watch life-necklace" title="${esc(necklace.name)}">${necklace.image ? `<img src="${esc(necklace.image)}" alt="">` : necklace.icon}</span>` : ''}
   </div>`;
 }
 const usedProps = (life) => Object.fromEntries(KINDS.map(([kind]) => [kind, life.properties[kind].find((p) => p.used)]));
@@ -37,7 +40,7 @@ export async function life() {
     <div class="page-head"><div>
       <h1>Mi vida</h1>
       <p>Tu personaje quiere forrarse con lo que más le gusta: CS2 y las skins. Trabaja (como mucho 8 horas al día), gana experiencia
-      para ascender, invierte en cripto, prueba suerte en las cajas y date caprichos: casa, coche y relojes. Lo que usas te sube el sueldo.</p>
+      para ascender, invierte en cripto, prueba suerte en las cajas y date caprichos: casa, coche, relojes y joyas. Lo que usas te sube el sueldo.</p>
     </div></div>
     <section class="panel life-hero">
       <div class="life-left">
@@ -235,7 +238,7 @@ export async function life() {
   const drawProps = () => {
     const { properties, resale } = user.life;
     const noun = KINDS.find(([k]) => k === kind)[2];
-    $('#props-info').textContent = `Se usa ${kind === 'watch' ? 'un reloj' : `un${noun === 'casa' ? 'a' : ''} ${noun}`} a la vez: lo que usas te sube el sueldo. Puedes tener varios y cambiar cuando quieras. Al vender recuperas el ${Math.round(resale * 100)} %.`;
+    $('#props-info').textContent = `${kind === 'necklace' ? 'Bienvenido a Joyerías Zapatero: collares de verdad, de una cadena de oro a joyas de museo. ' : ''}Se usa un${noun === 'casa' ? 'a' : ''} ${noun} a la vez: lo que usas te sube el sueldo. Puedes tener varios y cambiar cuando quieras. Al vender recuperas el ${Math.round(resale * 100)} %.`;
     put('#props', properties[kind].map((p) => {
       const actions = actionsOf(p, kind);
       return `<div class="prop ${p.owned ? 'owned' : ''} ${p.used ? 'used' : ''} ${kind === 'house' ? '' : 'openable'}" data-id="${p.id}" ${kind === 'house' ? '' : `title="Ver detalles de ${esc(p.name)}"`}>
@@ -257,12 +260,12 @@ export async function life() {
   function actionsOf(p, k) {
     const missing = p.price - user.balance;
     return p.owned
-      ? `${p.used ? `<span class="pill ready">En uso</span>${k === 'watch' ? ' <button class="btn ghost small" data-unuse>Quitar</button>' : ''}` : '<button class="btn primary small" data-use>Usar</button>'}
+      ? `${p.used ? `<span class="pill ready">En uso</span>${OPTIONAL.includes(k) ? ' <button class="btn ghost small" data-unuse>Quitar</button>' : ''}` : '<button class="btn primary small" data-use>Usar</button>'}
          ${p.base ? '' : `<button class="btn ghost small" data-sell>Vender · ${euro(p.price * user.life.resale)}</button>`}`
       : `<button class="btn primary small" data-buy ${missing > 0.001 ? 'disabled' : ''}>${missing > 0.001 ? `Te faltan ${euro(missing)}` : `Comprar · ${euro(p.price)}`}</button>`;
   }
 
-  /* ---------- Ficha de un coche o un reloj, en una ventana flotante ---------- */
+  /* ---------- Ficha de un coche, un reloj o un collar, en una ventana flotante ---------- */
   const detail = document.createElement('div');
   detail.className = 'prop-detail';
   detail.hidden = true;

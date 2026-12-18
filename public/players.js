@@ -95,6 +95,7 @@ export async function profile(id) {
         <p class="muted">Patrimonio: <b>${euro(data.life.worth)}</b></p>
         <p class="muted">Vive en: ${data.life.house.icon} ${esc(data.life.house.name)} · Se mueve en: ${data.life.car.image ? `<img class="inline-car" src="${esc(data.life.car.image)}" alt="">` : data.life.car.icon} ${esc(data.life.car.name)}</p>
         <p class="muted">${data.life.watches ? `Relojes: ${count(data.life.watches)}${data.life.watch ? ` · lleva ${data.life.watch.image ? `<img class="inline-watch" src="${esc(data.life.watch.image)}" alt="">` : data.life.watch.icon} ${esc(data.life.watch.name)}` : ''}` : 'Sin relojes de lujo… todavía.'}</p>
+        ${data.life.necklaces ? `<p class="muted">Collares: ${count(data.life.necklaces)}${data.life.necklace ? ` · lleva ${data.life.necklace.image ? `<img class="inline-watch" src="${esc(data.life.necklace.image)}" alt="">` : data.life.necklace.icon} ${esc(data.life.necklace.name)}` : ''}</p>` : ''}
         ${mine ? '<a class="btn ghost small" href="#/life">Ir a Mi vida</a>' : ''}
       </div>
     </section>

@@ -41,7 +41,7 @@ export function earn() {
     </section>
     <h2>Más formas de ganar</h2>
     <div class="hub">
-      <a class="hub-card" href="#/life"><i aria-hidden="true">🧑</i><b>Mi vida</b><span>Tu personaje: invierte en cripto y cómprate casa, coche y relojes.</span></a>
+      <a class="hub-card" href="#/life"><i aria-hidden="true">🧑</i><b>Mi vida</b><span>Tu personaje: invierte en cripto y cómprate casa, coche, relojes y joyas.</span></a>
       <a class="hub-card" href="#/farm"><i aria-hidden="true">⛏️</i><b>Granja de criptos</b><span id="farm-line"></span></a>
       <a class="hub-card" href="#/level"><i aria-hidden="true">⭐</i><b>Paga diaria y nivel</b><span id="level-line"></span></a>
       <a class="hub-card" href="#/albums"><i aria-hidden="true">📚</i><b>Álbumes</b><span>Reúne todas las skins de una colección y cobra un premio.</span></a>

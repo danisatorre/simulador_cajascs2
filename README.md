@@ -59,12 +59,12 @@ npm start                 # http://localhost:4000 (PORT en .env)
   se puede desactivar en Mi cuenta. En el perfil propio sale lo enviado y recibido últimamente.
 - **Mi vida** (`#/life`): cada jugador tiene un personaje que quiere forrarse con lo que le apasiona, CS2 y las skins. Se personaliza
   (piel, pelo, ropa y un complemento) y la IA puede hacerle un retrato: una persona ficticia con esos rasgos delante de su casa
-  (hasta 3 al día, ver «IA»). Sale en su perfil público con su casa, su coche, su reloj, su patrimonio y un título según
+  (hasta 3 al día, ver «IA»). Sale en su perfil público con su casa, su coche, su reloj, su collar, su patrimonio y un título según
   lo rico que es. Desde ahí se invierte en tres criptomonedas (Bitmoneda, Éter y SkinCoin, de menos a más volátil) y se compran
   casas, coches y relojes de verdad, con su foto (24 vehículos: coches de calle como el Dacia Sandero, el Fiat 500, el Toyota Corolla o
-  el SEAT León, y de lujo como el Porsche 911 GT3, el Ferrari SF90 o el Bugatti Chiron; relojes de Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. Al pulsar un coche o un reloj se abre su ficha en una ventana flotante, con la foto en grande,
-  una descripción y sus datos (motor, potencia, referencia…), y desde ahí también se compra, se usa o se vende. La casa, el vehículo y el reloj
-  que se usan suben el sueldo de los trabajos, hasta un 38 % en total.
+  el SEAT León, y de lujo como el Porsche 911 GT3, el Ferrari SF90 o el Bugatti Chiron; relojes de Casio, Tissot, TAG Heuer, Rolex, Audemars Piguet, Patek Philippe y Richard Mille; y en **Joyerías Zapatero**, 11 collares de verdad, de una cadena de oro de 18 quilates al collar de diamantes de Napoleón, el collar Patiala de Cartier o el diamante Hope): se pueden tener varios, se cambia cuál se usa y se venden por el 70 %. Al pulsar un coche, un reloj o un collar se abre su ficha en una ventana flotante, con la foto en grande,
+  una descripción y sus datos (motor, potencia, referencia…), y desde ahí también se compra, se usa o se vende. La casa, el vehículo, el reloj y el collar
+  que se usan suben el sueldo de los trabajos, hasta un 48 % en total.
 - **Álbumes** (`#/albums`): un premio único por tener a la vez todas las skins de una colección del juego.
 - **Quiz** (`#/quiz`): adivinar una skin por un trozo de su imagen, o su desgaste mirándola en 3D.
 - **Mercado** (`#/market`): los jugadores se venden skins entre ellos, al precio que pongan.
@@ -282,9 +282,9 @@ cada uno su apuesta. Por eso la web debe correr en **un solo proceso**: con pm2,
 Misiones, logros, jefe, skin buscada, salón de la fama y clanes no tocan los juegos: escuchan lo que estos anuncian (`lib/events.js`). Un
 juego nuevo solo tiene que llamar a `emit`.
 
-## Fotos de los coches y los relojes
+## Fotos de los coches, los relojes y los collares
 
-Están en `public/cars/` y `public/watches/` y son de [Wikimedia Commons](https://commons.wikimedia.org), con licencia libre. En la web se enseña
+Están en `public/cars/`, `public/watches/` y `public/necklaces/` y son de [Wikimedia Commons](https://commons.wikimedia.org), con licencia libre. En la web se enseña
 debajo de cada una su autor y su licencia, con un enlace al archivo original (`photo` en `PROPERTIES` de `lib/life.js`).
 
 | Reloj | Autor | Licencia |
@@ -298,6 +298,20 @@ debajo de cada una su autor y su licencia, con un enlace al archivo original (`p
 | Audemars Piguet Royal Oak | OpaleHorse | CC BY-SA 4.0 |
 | Patek Philippe Nautilus | Patek Philippe SA | CC BY-SA 4.0 |
 | Richard Mille RM 030 | Y.Leclercq | CC BY-SA 4.0 |
+
+| Collar | Autor | Licencia |
+| --- | --- | --- |
+| Colgante de topacio azul | Mauro Cateb | CC BY-SA 3.0 |
+| Collar de perlas | tanakawho | CC BY 2.0 |
+| Cadena forzada de oro de 18 quilates | W.carter | CC BY 4.0 |
+| Cadena rolo de oro de 18 quilates | W.carter | CC BY 4.0 |
+| Collar de lapislázuli con diamantes | W.carter | CC BY-SA 4.0 |
+| Gargantilla de René Lalique | Museo Metropolitano de Arte | CC0 |
+| Collar Hall de zafiros (Harry Winston) | prayitno | CC BY 2.0 |
+| Collar de esmeraldas de Cartier | dbking | CC BY 2.0 |
+| Collar de diamantes de Napoleón | Cliff | CC BY 2.0 |
+| Collar Patiala de Cartier | SpeakingArch | CC BY-SA 4.0 |
+| Diamante Hope | David Bjorgen | CC BY-SA 3.0 |
 
 | Coche | Autor | Licencia |
 | --- | --- | --- |
@@ -407,7 +421,7 @@ Las rutas marcadas con 🔒 requieren sesión, y las marcadas con 🛡️, adem�
 | POST 🔒 | `/api/portraits` | Pide a la IA un retrato del personaje (hasta 3 al día). Tarda hasta un minuto |
 | GET | `/api/portraits/:id` | Retrato de un jugador (imagen) |
 | POST 🔒 | `/api/life/look` | Guarda el personaje. Body: `{ look: { skin, hair, hairColor, top, topColor, extra } }` (índices) |
-| POST 🔒 | `/api/life/buy`, `/api/life/sell`, `/api/life/use` | Compra, vende o usa una propiedad. Body: `{ kind: house, car o watch, id }` (en use, `id: null` quita el reloj) |
+| POST 🔒 | `/api/life/buy`, `/api/life/sell`, `/api/life/use` | Compra, vende o usa una propiedad. Body: `{ kind: house, car, watch o necklace, id }` (en use, `id: null` quita el reloj o el collar) |
 | POST 🔒 | `/api/life/coin/buy`, `/api/life/coin/sell` | Compra o vende una criptomoneda. Body: `{ coin, amount }` en euros, o `{ coin, all: true }` para venderla toda |
 | GET | `/api/players` | Los 50 jugadores con más skins |
 | GET 🔒 | `/api/players/search` | Jugadores cuyo nombre contiene lo escrito, primero los que empiezan así (8 como mucho). Query: `q` |

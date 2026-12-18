@@ -194,13 +194,18 @@ export async function battle(id) {
       <div class="panel invite" id="invite" hidden></div>
       ${boxesStrip(b.boxes)}
       ${b.teams ? `<div class="battle-teams">${TEAMS.map((t) => `<section class="panel" data-team-col="${t}"><b>Equipo ${t + 1}</b><span data-team-total>${euro(0)}</span></section>`).join('<i>vs</i>')}</div>` : ''}
-      <div class="battle-cols${b.seats === 5 ? ' five' : ''}${b.seats === 8 ? ' eight' : ''}" style="--n:${b.seats}">${Array.from({ length: b.seats }, (_, i) => `
+      <div class="battle-cols${b.seats === 5 ? ' five' : ''}${b.seats === 8 ? ' eight' : ''}" style="--n:${b.seats}">${b.seats === 8
+    // En el 4 contra 4, cada equipo en su lado, en dos filas de dos
+    ? TEAMS.map((t) => `<div class="battle-team">${seatsOf(b, t * 4, 4)}</div>`).join('')
+    : seatsOf(b, 0, b.seats)}</div>`;
+  };
+  // Las columnas de los jugadores, de from en adelante; siguen en orden para que columns() coincida con los asientos
+  const seatsOf = (b, from, n) => Array.from({ length: n }, (_, k) => from + k).map((i) => `
         <section class="panel" data-col="${i}">
           <header><b>${playerAt(b, i) ? esc(playerAt(b, i)) : '<span class="muted">Esperando…</span>'}</b><span data-total>${euro(0)}</span></header>
           <div class="reels multi"><div class="reel"></div></div>
           <div class="item-grid small" data-items></div>
-        </section>`).join('')}</div>`;
-  };
+        </section>`).join('');
   const columns = () => [...document.querySelectorAll('[data-col]')];
   // Añade las rondas de from a to (sin incluirla); totals lleva la suma de cada jugador
   const addRounds = (b, from, to, totals) => { columns().forEach((col, i) => {
